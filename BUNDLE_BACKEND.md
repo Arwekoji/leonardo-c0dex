@@ -19,6 +19,7 @@ src/main/java/org/maven/config/section/Logic.java
 src/main/java/org/maven/config/section/Network.java
 src/main/java/org/maven/config/section/Storage.java
 src/main/java/org/maven/config/section/Ui.java
+src/main/java/org/maven/core/state/EntityId.java
 src/main/java/org/maven/core/state/World.java
 src/main/java/org/maven/network/Metrics.java
 src/main/java/org/maven/network/package-info.java
@@ -168,8 +169,8 @@ src/main/java/org/maven/util/service/reader/ReaderFile.java
       "hiddenUrl" : "https://google.com",
       "hiddenStatus" : "NONE",
       "endpoint" : "http://127.0.0.1:9222",
-      "model" : "123 - Поиск в Google",
-      "targetUrlPattern" : "https://www.google.com/search?q=123&oq=123&gs_lcrp=EgZjaHJvbWUyBggAEEUYOTISCAEQABhDGIMBGLEDGIAEGIoFMhIIAhAAGEMYgwEYsQMYgAQYigUyCggDEAAYgAQYtAcyEggEEAAYQxiDARixAxiABBiKBTISCAUQLhhDGIMBGLEDGIAEGIoFMhIIBhAAGEMYgwEYsQMYgAQYigUyBggHEEUYPNIBBzc1MWowajeoAgiwAgE&sourceid=chrome&source=chrome.ob&ie=UTF-8",
+      "model" : "Здравствуй, ИИ. Расскажи, пожалуйста, о себе - Поиск в Google",
+      "targetUrlPattern" : "https://www.google.com/search",
       "apiEndpoint" : "https://openrouter.ai",
       "apiModel" : "",
       "apiKey" : "",
@@ -1048,17 +1049,152 @@ public record Ui(WindowConfig window, String defaultTheme, int maxChatDomMessage
 ```
 
 ---
+## File: `src/main/java/org/maven/core/state/EntityId.java`
+```java
+package org.maven.core.state;
+
+/**
+ * 53-битный многослойный регистр идентификаторов (совместим с JS Number.MAX_SAFE_INTEGER).
+ * Раскладка (сверху вниз):
+ * [ 7 бит: Мод (0..127) | 4 бита: Домен (1..15) | 6 бит: Категория (1..63) | 36 бит: Номер сущности ]
+ */
+public final class EntityId {
+    public static final int MOD_BITS      = 7;
+    public static final int DOMAIN_BITS   = 4;
+    public static final int CATEGORY_BITS = 6;
+    public static final int LOCAL_BITS    = 36;
+
+    public static final int CATEGORY_SHIFT = LOCAL_BITS;                     // 36
+    public static final int DOMAIN_SHIFT   = CATEGORY_SHIFT + CATEGORY_BITS; // 42
+    public static final int MOD_SHIFT      = DOMAIN_SHIFT + DOMAIN_BITS;     // 46
+
+    public static final long LOCAL_MASK    = (1L << LOCAL_BITS) - 1L;        // 0xF_FFFF_FFFFL
+    public static final int MAX_CATEGORY   = (1 << CATEGORY_BITS) - 1;       // 63
+    public static final int MAX_DOMAIN     = (1 << DOMAIN_BITS) - 1;         // 15
+    public static final int MAX_MOD_INDEX  = (1 << MOD_BITS) - 1;            // 127 (0 = базовое ядро)
+    public static final long MAX_SAFE_JS   = (1L << 53) - 1L;              // 9_007_199_254_740_991L
+
+    /** Слой 2: Домен подсистемы (1..15) */
+    public enum Domain {
+        SYSTEM(1),
+        WORLD(2),
+        ACTOR(3),
+        OBJECT(4),
+        NARRATIVE(5),
+        TACTICAL(6);
+
+        private final int code;
+        Domain(int code) { this.code = code; }
+        public int code() { return code; }
+
+        public static Domain fromCode(int code) {
+            for (Domain d : values()) {
+                if (d.code == code) return d;
+            }
+            return null;
+        }
+    }
+
+    /** Слой 3: Категории внутри доменов (1..63) */
+    public static final class Category {
+        private Category() {}
+        // SYSTEM (1)
+        public static final int SYS_CORE          = 1;
+        public static final int SYS_DICE_TRAY     = 2;
+        public static final int SYS_AGENT_CHANNEL = 3;
+        // WORLD (2)
+        public static final int WORLD_GLOBAL      = 1;
+        public static final int WORLD_REGION      = 2;
+        public static final int WORLD_SECTOR      = 3;
+        // ACTOR (3)
+        public static final int ACTOR_PLAYER      = 1;
+        public static final int ACTOR_NPC         = 2;
+        public static final int ACTOR_CREATURE    = 3;
+        // OBJECT (4)
+        public static final int OBJ_WEAPON        = 1;
+        public static final int OBJ_ARMOR         = 2;
+        public static final int OBJ_ITEM          = 3;
+        // NARRATIVE (5)
+        public static final int NAR_QUEST         = 1;
+        public static final int NAR_CODEX         = 2;
+        // TACTICAL (6)
+        public static final int TAC_HEX           = 1;
+    }
+
+    // Зарезервированные синглтоны базового ядра (modIndex = 0, localId = 1)
+    public static final long SYSTEM_CORE    = pack(0, Domain.SYSTEM, Category.SYS_CORE, 1L);
+    public static final long DICE_TRAY      = pack(0, Domain.SYSTEM, Category.SYS_DICE_TRAY, 1L);
+    public static final long WORLD_MAIN     = pack(0, Domain.WORLD, Category.WORLD_GLOBAL, 1L);
+    public static final long PLAYER_DEFAULT = pack(0, Domain.ACTOR, Category.ACTOR_PLAYER, 1L);
+
+    private EntityId() {}
+
+    public static long pack(int modIndex, Domain domain, int category, long localId) {
+        if (modIndex < 0 || modIndex > MAX_MOD_INDEX) {
+            throw new IllegalArgumentException("EntityId: Номер мода вне диапазона (0.." + MAX_MOD_INDEX + "): " + modIndex);
+        }
+        if (domain == null) {
+            throw new IllegalArgumentException("EntityId: Домен не может быть null");
+        }
+        if (category <= 0 || category > MAX_CATEGORY) {
+            throw new IllegalArgumentException("EntityId: Категория вне диапазона (1.." + MAX_CATEGORY + "): " + category);
+        }
+        if (localId <= 0L || localId > LOCAL_MASK) {
+            throw new IllegalArgumentException("EntityId: Номер сущности вне диапазона (1.." + LOCAL_MASK + "): " + localId);
+        }
+
+        return ((long) modIndex << MOD_SHIFT)
+                | ((long) domain.code() << DOMAIN_SHIFT)
+                | ((long) category << CATEGORY_SHIFT)
+                | localId;
+    }
+
+    public static long packCore(Domain domain, int category, long localId) {
+        return pack(0, domain, category, localId);
+    }
+
+    public static int modIndexOf(long dataId) {
+        return (int) ((dataId >>> MOD_SHIFT) & MAX_MOD_INDEX);
+    }
+
+    public static Domain domainOf(long dataId) {
+        int code = (int) ((dataId >>> DOMAIN_SHIFT) & MAX_DOMAIN);
+        return Domain.fromCode(code);
+    }
+
+    public static int categoryOf(long dataId) {
+        return (int) ((dataId >>> CATEGORY_SHIFT) & MAX_CATEGORY);
+    }
+
+    public static long localIdOf(long dataId) {
+        return dataId & LOCAL_MASK;
+    }
+
+    /**
+     * Проверяет, что ID ненулевой (0 = битый пакет), укладывается в 53 бита JS и содержит валидные слои
+     */
+    public static boolean isValid(long dataId) {
+        if (dataId <= 0L || dataId > MAX_SAFE_JS) return false;
+        return domainOf(dataId) != null && categoryOf(dataId) > 0 && localIdOf(dataId) > 0L;
+    }
+}
+
+```
+
+---
 ## File: `src/main/java/org/maven/core/state/World.java`
 ```java
 package org.maven.core.state;
 
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * Данные о текущем мире
+ * Данные о текущем мире и генератор многослойных идентификаторов сущностей
  */
 public class World {
     private final AtomicLong turnGlobal = new AtomicLong(1L);
+    private final ConcurrentHashMap<Long, AtomicLong> idCounters = new ConcurrentHashMap<>();
 
     public long nextTurn() {
         return turnGlobal.incrementAndGet();
@@ -1066,6 +1202,19 @@ public class World {
 
     public long currentTurn() {
         return turnGlobal.get();
+    }
+
+    /**
+     * Выдаёт следующий уникальный 53-битный dataId (1 — резерв под синглтоны, новые сущности идут с 2)
+     */
+    public long allocateId(int modIndex, EntityId.Domain domain, int category) {
+        long bucketKey = ((long) modIndex << 16) | ((long) domain.code() << 8) | category;
+        AtomicLong seq = idCounters.computeIfAbsent(bucketKey, k -> new AtomicLong(1L));
+        return EntityId.pack(modIndex, domain, category, seq.incrementAndGet());
+    }
+
+    public long allocateCoreId(EntityId.Domain domain, int category) {
+        return allocateId(0, domain, category);
     }
 }
 
@@ -1416,26 +1565,22 @@ public class BridgeBrowserTab implements Bridge {
                     })()
                     """.formatted(escapedText, escapedText, escapedText);
 
+            String baselineBody = evalCdp(wsUrl, "(document.body.innerText || '').trim()");
+
             String injectRes = evalCdp(wsUrl, injectJs);
             if ("NO_INPUT".equals(injectRes)) {
                 long ms = (System.nanoTime() - startNs) / 1_000_000L;
                 return Reply.failure("DOM_MISSING", "Поле ввода не найдено на странице вкладки", ms);
             }
 
-            // Ожидание стабилизации последнего ответа в DOM (до 90 секунд)
-            String readJs = """
-                    (() => {
-                      const nodes = document.querySelectorAll('message-content, [data-message-author-role="assistant"], .ds-markdown, .prose');
-                      if (!nodes.length) return '';
-                      return (nodes[nodes.length - 1].innerText || '').trim();
-                    })()
-                    """;
-
+            // Ожидание появления и стабилизации нового ответа после нашего запроса (до 90 секунд)
             String prevText = "";
             int stableTicks = 0;
             for (int i = 0; i < 90; i++) {
                 Thread.sleep(1000);
-                String current = evalCdp(wsUrl, readJs);
+                String fullBody = evalCdp(wsUrl, "(document.body.innerText || '').trim()");
+                String current = extractNewReply(fullBody, baselineBody, payloadText);
+
                 if (!current.isBlank() && current.equals(prevText)) {
                     if (++stableTicks >= 2) {
                         long ms = (System.nanoTime() - startNs) / 1_000_000L;
@@ -1458,11 +1603,29 @@ public class BridgeBrowserTab implements Bridge {
         }
     }
 
+    private String extractNewReply(String fullBody, String baselineBody, String sentPrompt) {
+        if (fullBody == null || fullBody.isBlank()) return "";
+        String tail = fullBody;
+        int promptPos = fullBody.lastIndexOf(sentPrompt.trim());
+        if (promptPos >= 0) {
+            tail = fullBody.substring(promptPos + sentPrompt.trim().length());
+        } else if (baselineBody != null && !baselineBody.isBlank() && fullBody.length() > baselineBody.length()) {
+            tail = fullBody.substring(baselineBody.length());
+        }
+
+        for (String footerMarker : List.of("\nЗадайте вопрос", "\nAsk anything", "\nMessage ", "\nОтправить")) {
+            int cut = tail.indexOf(footerMarker);
+            if (cut >= 0) tail = tail.substring(0, cut);
+        }
+        return tail.trim();
+    }
+
     @SuppressWarnings("unchecked")
     private String findTargetWsUrl(Map<String, Object> cfg) {
         String endpoint = cfg.get("endpoint") != null ? cfg.get("endpoint").toString() : "";
         String targetTitle = cfg.get("model") != null ? cfg.get("model").toString() : "";
         String targetUrl = cfg.get("targetUrlPattern") != null ? cfg.get("targetUrlPattern").toString() : "";
+        String baseTargetUrl = targetUrl.split("\\?")[0];
 
         Map<String, Object> disc = TabFinder.discover(endpoint, mapper);
         List<Map<String, Object>> tabs = (List<Map<String, Object>>) disc.get("tabs");
@@ -1471,8 +1634,8 @@ public class BridgeBrowserTab implements Bridge {
         for (Map<String, Object> t : tabs) {
             String url = String.valueOf(t.get("url"));
             String title = String.valueOf(t.get("title"));
-            if (!targetUrl.isBlank() && url.contains(targetUrl)) return String.valueOf(t.get("wsUrl"));
             if (!targetTitle.isBlank() && title.contains(targetTitle)) return String.valueOf(t.get("wsUrl"));
+            if (!baseTargetUrl.isBlank() && url.startsWith(baseTargetUrl)) return String.valueOf(t.get("wsUrl"));
         }
         return null;
     }
@@ -2076,8 +2239,8 @@ public class CooldownTimer {
 ```java
 package org.maven.network.agents.flow;
 
-import org.maven.config.AgentsService;
 import org.maven.config.ConfigManager;
+import org.maven.core.state.EntityId;
 import org.maven.core.state.World;
 import org.maven.network.agents.bridges.Bridge;
 import org.maven.network.agents.bridges.api.BridgeHttpApi;
@@ -2097,7 +2260,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Координатор игровых ходов: связывает входящие WebSocket-пакеты игроков с оркестром ИИ-агентов
+ * Координатор игровых ходов: маршрутизация пакетов по слоям EntityId и запуск оркестра
  */
 public class TurnCoordinator {
     private final TurnPipeline pipeline;
@@ -2123,22 +2286,30 @@ public class TurnCoordinator {
 
     public void handlePacket(Session session, Packet.FromClient packet) {
         Packet.FromClient.Event event = packet.event();
+        long targetId = packet.dataId();
+        EntityId.Domain domain = EntityId.domainOf(targetId);
         String payload = packet.payload() != null ? String.valueOf(packet.payload()).trim() : "";
 
         if (event == Packet.FromClient.Event.PLAYER_TURN && !payload.isBlank()) {
-            Thread.ofVirtual().start(() -> processPlayerTurn(payload));
+            if (domain != EntityId.Domain.ACTOR) {
+                gateway.sendPacket(session, Packet.FromServer.error(
+                        world.currentTurn(), EntityId.SYSTEM_CORE, "Ход игрока требует ID из домена ACTOR", new AtomicBoolean(false)));
+                return;
+            }
+            Thread.ofVirtual().start(() -> processPlayerTurn(targetId, payload));
+        } else if (event == Packet.FromClient.Event.WORLD_PULSE) {
+            Thread.ofVirtual().start(() -> processPlayerTurn(EntityId.WORLD_MAIN, "[WORLD PULSE] Advance world events and ambient scene details."));
         } else {
-            WriterConsole.printLog("Пакет [" + event + "] от клиента: " + payload);
+            WriterConsole.printLog("Пакет [" + event + "] (домен=" + domain + ", id=" + targetId + "): " + payload);
         }
     }
 
-    private void processPlayerTurn(String actionText) {
+    private void processPlayerTurn(long sourceId, String actionText) {
         if (pipeline.isBusy()) return;
 
         long turn = world.currentTurn();
-        AtomicBoolean busyFlag = new AtomicBoolean(true);
         gateway.setBusy(true);
-        gateway.broadcast(Packet.FromServer.status(turn, 1L, busyFlag));
+        gateway.broadcast(Packet.FromServer.status(turn, EntityId.WORLD_MAIN, new AtomicBoolean(true)));
 
         try {
             Map<String, Reply> replies = pipeline.runTurn(actionText, List.copyOf(recentHistory));
@@ -2154,22 +2325,23 @@ public class TurnCoordinator {
                 long nextTurn = world.nextTurn();
                 Map<String, Object> resultPayload = Map.of(
                         "turn", nextTurn,
+                        "actorId", sourceId,
                         "playerAction", actionText,
                         "narrator", narrator.text(),
                         "notes", extractNotes(replies)
                 );
                 gateway.broadcast(Packet.FromServer.message(
-                        nextTurn, 1L, Packet.FromServer.Event.STATE_UPDATE, resultPayload, new AtomicBoolean(false)
+                        nextTurn, EntityId.WORLD_MAIN, Packet.FromServer.Event.STATE_UPDATE, resultPayload, new AtomicBoolean(false)
                 ));
             } else {
                 String err = narrator != null ? narrator.errorCode() + ": " + narrator.errorMessage() : "UNKNOWN_AI_ERROR";
-                gateway.broadcast(Packet.FromServer.error(turn, 1L, err, new AtomicBoolean(false)));
+                gateway.broadcast(Packet.FromServer.error(turn, EntityId.WORLD_MAIN, err, new AtomicBoolean(false)));
             }
         } catch (Exception e) {
-            gateway.broadcast(Packet.FromServer.error(turn, 1L, "PIPELINE_EXCEPTION: " + e.getMessage(), new AtomicBoolean(false)));
+            gateway.broadcast(Packet.FromServer.error(turn, EntityId.WORLD_MAIN, "PIPELINE_EXCEPTION: " + e.getMessage(), new AtomicBoolean(false)));
         } finally {
             gateway.setBusy(false);
-            gateway.broadcast(Packet.FromServer.status(world.currentTurn(), 1L, new AtomicBoolean(false)));
+            gateway.broadcast(Packet.FromServer.status(world.currentTurn(), EntityId.WORLD_MAIN, new AtomicBoolean(false)));
         }
     }
 
@@ -2749,30 +2921,22 @@ public final class PacketCipher {
 package org.maven.network.client.format;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import org.maven.core.state.EntityId;
 
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /** Бланки сообщений для вебсокета */
 public interface Packet {
 
-    static void validateArguments(long worldVersion, long dataId, Enum<?> event) { // Enum<?> - это абстрактный класс, а не интерфейс
-        if (worldVersion <= 0L) // Отсутствующее поле превращается в 0
+    static void validateArguments(long worldVersion, long dataId, Enum<?> event) {
+        if (worldVersion <= 0L)
             throw new IllegalArgumentException("Версия мира не является допустимым числом");
-        if (dataId <= 0L)
-            throw new IllegalArgumentException("Не указан ID объекта для обработки");
+        if (!EntityId.isValid(dataId))
+            throw new IllegalArgumentException("Некорректный или битый 53-битный ID объекта: " + dataId);
         if (event == null)
             throw new IllegalArgumentException("Не указан тип события для обработки");
     }
 
-    /**
-     * Пакет сообщений от сервера к клиенту
-     *
-     * @param worldVersion Условная версия системы. Обновляется с каждым подтверждением
-     * @param dataId       ID обьекта, который пытается обработать запрос
-     * @param event        Тип события, действие
-     * @param payload      Содержимое сообщения. Трактуется как инструкция к указанному действию
-     * @param status       Статус сервера. Экономит лишние запросы, так как клиент знает всегда что стало с сервером ПОСЛЕ этого сообщения
-     */
     record FromServer(long worldVersion, long dataId, Event event, Object payload, ServerStatus status) implements Packet {
         public enum Event {ERROR, STATUS, STATE_UPDATE, SNAPSHOT}
 
@@ -2784,7 +2948,6 @@ public interface Packet {
             }
         }
 
-        /** Компактный защитный конструктор */
         public FromServer {
             validateArguments(worldVersion, dataId, event);
             if (status == null)
@@ -2804,26 +2967,15 @@ public interface Packet {
         }
     }
 
-    /**
-     * Пакет сообщений от клиента к серверу
-     *
-     * @param worldVersion Условная версия системы. Обновляется с каждым подтверждением и начинается с 1. Для первичного формирования берется серверная переменная
-     * @param dataId       ID обьекта, который пытается обработать запрос
-     * @param event        Тип события, действие
-     * @param payload      Содержимое сообщения. Трактуется как инструкция к указанному действию
-     */
-    @JsonIgnoreProperties(ignoreUnknown = true) // Игнорировать неизвестные поля
+    @JsonIgnoreProperties(ignoreUnknown = true)
     record FromClient(long worldVersion, long dataId, Event event, Object payload) implements Packet {
-        public enum Event {ERROR, PLAYER_TURN, ACKNOWLEDGMENT, SYNC_REQUEST}
+        public enum Event {ERROR, PLAYER_TURN, WORLD_PULSE, SET_PACING, ROLL_COMMIT, ACKNOWLEDGMENT, SYNC_REQUEST}
 
-        /** Компактный защитный конструктор */
         public FromClient {
             validateArguments(worldVersion, dataId, event);
             if (payload == null && (event == Event.PLAYER_TURN || event == Event.ERROR))
                 throw new IllegalArgumentException("Payload: Поле обязательно к заполнению");
         }
-
-        /* Фабричные конструкторы для пакетов от клиента не имеют смысла - они формируются не на сервере, а только трактуются */
     }
 }
 
@@ -2995,7 +3147,12 @@ public class WebGateway {
 
             if (Files.isDirectory(modsRootDir)) {
                 try (var modStream = Files.list(modsRootDir)) {
-                    modStream.filter(Files::isDirectory).forEach(modDir -> {
+                    var modDirs = modStream.filter(Files::isDirectory).sorted().toList();
+                    if (modDirs.size() > org.maven.core.state.EntityId.MAX_MOD_INDEX) {
+                        org.maven.util.design.writer.WriterConsole.printWarn(
+                                "Обнаружено модов: " + modDirs.size() + ". Активны только первые " + org.maven.core.state.EntityId.MAX_MOD_INDEX);
+                    }
+                    modDirs.stream().limit(org.maven.core.state.EntityId.MAX_MOD_INDEX).forEach(modDir -> {
                         Path modClientDir = modDir.resolve(Storage.FRONTEND_REL_CLIENT_DIR);
                         if (Files.isDirectory(modClientDir)) {
                             cfg.staticFiles.add(sf -> {
@@ -3392,11 +3549,14 @@ public final class StyleRoutes {
 
         if (Files.isDirectory(modsRootDir)) {
             try (var modStream = Files.list(modsRootDir)) {
-                modStream.filter(Files::isDirectory).forEach(modDir ->
-                        collectThemesFromDir(modDir.resolve(Storage.FRONTEND_REL_THEMES_DIR), "custom", themesMap, mapper));
+                modStream.filter(Files::isDirectory)
+                        .sorted()
+                        .limit(org.maven.core.state.EntityId.MAX_MOD_INDEX)
+                        .forEach(modDir -> collectThemesFromDir(modDir.resolve(Storage.FRONTEND_REL_THEMES_DIR), "custom", themesMap, mapper));
             } catch (Exception ignored) {
             }
         }
+
         return themesMap.values();
     }
 
@@ -3498,6 +3658,7 @@ public final class StyleRoutes {
 package org.maven.network.client.gateway.socket;
 
 import org.maven.config.section.Network;
+import org.maven.core.state.EntityId;
 import org.maven.core.state.World;
 import org.maven.network.Metrics;
 import org.maven.network.client.access.PacketCipher;
@@ -3602,7 +3763,7 @@ public class SessionRegistry {
 
     public void setBusy(boolean busyStatus) {
         if (isBusy.getAndSet(busyStatus) != busyStatus) {
-            broadcast(Packet.FromServer.status(worldState.currentTurn(), 1L, isBusy));
+            broadcast(Packet.FromServer.status(worldState.currentTurn(), EntityId.SYSTEM_CORE, isBusy));
         }
     }
 
@@ -3623,6 +3784,7 @@ import io.javalin.websocket.WsConnectContext;
 import io.javalin.websocket.WsErrorContext;
 import io.javalin.websocket.WsMessageContext;
 import org.maven.config.section.Network;
+import org.maven.core.state.EntityId;
 import org.maven.core.state.World;
 import org.maven.network.Metrics;
 import org.maven.network.client.access.ConnectionGuard;
@@ -3674,7 +3836,7 @@ public class SocketGateway {
         registry.kickDevice(rawToken);
         Session session = new Session(rawToken, config, ctx);
         registry.register(ctx.sessionId(), session);
-        registry.sendPacket(session, Packet.FromServer.status(worldState.currentTurn(), 1L, registry.busyFlag()));
+        registry.sendPacket(session, Packet.FromServer.status(worldState.currentTurn(), EntityId.SYSTEM_CORE, registry.busyFlag()));
     }
 
     public void onMessage(WsMessageContext ctx) {
@@ -3731,7 +3893,7 @@ public class SocketGateway {
     }
 
     private void sendError(Session session, String reason) {
-        registry.sendPacket(session, Packet.FromServer.error(worldState.currentTurn(), 1L, reason, registry.busyFlag()));
+        registry.sendPacket(session, Packet.FromServer.error(worldState.currentTurn(), EntityId.SYSTEM_CORE, reason, registry.busyFlag()));
     }
 
     public void sendPacket(Session session, Packet.FromServer packet) { registry.sendPacket(session, packet); }

@@ -5,6 +5,7 @@
 data/client/_shared/core/network/crypto.js
 data/client/_shared/core/network/network.js
 data/client/_shared/core/storage/data-store.js
+data/client/_shared/core/storage/entity-id.js
 data/client/_shared/core/storage/file-bridge.js
 data/client/_shared/core/systems/buttons.js
 data/client/_shared/core/systems/theme-loader.js
@@ -311,16 +312,22 @@ const CoreNetwork = (() => {
             await openSocket();
         },
 
-        async send(event, payload = '') {
+        async send(event, payload = '', dataId = EntityId.SYSTEM_CORE) {
             if (!ws || ws.readyState !== WebSocket.OPEN) {
                 console.warn('[CoreNetwork] Сокет не готов к отправке:', event);
                 return false;
             }
 
+            if (!EntityId.isValid(dataId)) {
+                console.error('[CoreNetwork] Попытка отправить пакет с битым dataId:', dataId, event);
+                return false;
+            }
+
             const packet = {
+                worldVersion: localWorldVersion > 0 ? localWorldVersion : 1,
+                dataId: dataId,
                 event: event,
-                payload: typeof payload === 'string' ? payload : JSON.stringify(payload),
-                worldVersion: localWorldVersion
+                payload: typeof payload === 'string' ? payload : JSON.stringify(payload)
             };
 
             const jsonStr = JSON.stringify(packet);
@@ -366,6 +373,7 @@ const DataStore = (() => {
         },
         themes: [],
         activeThemeId: typeof FileBridge !== 'undefined' ? FileBridge.loadSavedThemeId() : 'tl3-medieval',
+        activeCharacterId: typeof EntityId !== 'undefined' ? EntityId.PLAYER_DEFAULT : 0,
         pacingMode: 'FREE_ROAM',
         accumulatedRolls: []
     };
@@ -462,6 +470,126 @@ const DataStore = (() => {
         removeRoll,
         clearRolls
     };
+})();
+
+```
+
+---
+## File: `data/client/_shared/core/storage/entity-id.js`
+```js
+/**
+ * 53-битный многослойный регистр идентификаторов (зеркало Java EntityId.java).
+ * Раскладка (сверху вниз):
+ * [ 7 бит: Мод (0..127) | 4 бита: Домен (1..15) | 6 бит: Категория (1..63) | 36 бит: Номер сущности ]
+ * Значение 0 означает битый/невалидный пакет.
+ */
+const EntityId = (() => {
+    const LOCAL_MOD   = 68719476736;       // 2^36
+    const CAT_MUL     = 68719476736;       // 2^36
+    const DOM_MUL     = 4398046511104;     // 2^42
+    const MOD_MUL     = 70368744177664;    // 2^46
+    const MAX_SAFE_JS = 9007199254740991;  // 2^53 - 1
+
+    const MAX_MOD      = 127;
+    const MAX_DOMAIN   = 15;
+    const MAX_CATEGORY = 63;
+
+    const Domain = Object.freeze({
+        SYSTEM:    1,
+        WORLD:     2,
+        ACTOR:     3,
+        OBJECT:    4,
+        NARRATIVE: 5,
+        TACTICAL:  6
+    });
+
+    const Category = Object.freeze({
+        SYS_CORE:          1,
+        SYS_DICE_TRAY:     2,
+        SYS_AGENT_CHANNEL: 3,
+
+        WORLD_GLOBAL:      1,
+        WORLD_REGION:      2,
+        WORLD_SECTOR:      3,
+
+        ACTOR_PLAYER:      1,
+        ACTOR_NPC:         2,
+        ACTOR_CREATURE:    3,
+
+        OBJ_WEAPON:        1,
+        OBJ_ARMOR:         2,
+        OBJ_ITEM:          3,
+
+        NAR_QUEST:         1,
+        NAR_CODEX:         2,
+
+        TAC_HEX:           1
+    });
+
+    function pack(modIndex, domainCode, category, localId) {
+        if (!Number.isInteger(modIndex) || modIndex < 0 || modIndex > MAX_MOD) {
+            throw new Error(`EntityId: Некорректный индекс мода: ${modIndex}`);
+        }
+        if (!Number.isInteger(domainCode) || domainCode <= 0 || domainCode > MAX_DOMAIN) {
+            throw new Error(`EntityId: Некорректный домен: ${domainCode}`);
+        }
+        if (!Number.isInteger(category) || category <= 0 || category > MAX_CATEGORY) {
+            throw new Error(`EntityId: Некорректная категория: ${category}`);
+        }
+        if (!Number.isInteger(localId) || localId <= 0 || localId >= LOCAL_MOD) {
+            throw new Error(`EntityId: Некорректный локальный ID: ${localId}`);
+        }
+
+        return (modIndex * MOD_MUL) + (domainCode * DOM_MUL) + (category * CAT_MUL) + localId;
+    }
+
+    function packCore(domainCode, category, localId) {
+        return pack(0, domainCode, category, localId);
+    }
+
+    function modIndexOf(dataId) {
+        return Math.floor(dataId / MOD_MUL) % 128;
+    }
+
+    function domainOf(dataId) {
+        return Math.floor(dataId / DOM_MUL) % 16;
+    }
+
+    function categoryOf(dataId) {
+        return Math.floor(dataId / CAT_MUL) % 64;
+    }
+
+    function localIdOf(dataId) {
+        return dataId % LOCAL_MOD;
+    }
+
+    function isValid(dataId) {
+        if (typeof dataId !== 'number' || !Number.isInteger(dataId) || dataId <= 0 || dataId > MAX_SAFE_JS) {
+            return false;
+        }
+        return domainOf(dataId) > 0 && categoryOf(dataId) > 0 && localIdOf(dataId) > 0;
+    }
+
+    const SYSTEM_CORE    = pack(0, Domain.SYSTEM, Category.SYS_CORE, 1);
+    const DICE_TRAY      = pack(0, Domain.SYSTEM, Category.SYS_DICE_TRAY, 1);
+    const WORLD_MAIN     = pack(0, Domain.WORLD,  Category.WORLD_GLOBAL, 1);
+    const PLAYER_DEFAULT = pack(0, Domain.ACTOR,  Category.ACTOR_PLAYER, 1);
+
+    return Object.freeze({
+        Domain,
+        Category,
+        SYSTEM_CORE,
+        DICE_TRAY,
+        WORLD_MAIN,
+        PLAYER_DEFAULT,
+        pack,
+        packCore,
+        modIndexOf,
+        domainOf,
+        categoryOf,
+        localIdOf,
+        isValid
+    });
 })();
 
 ```
@@ -628,18 +756,27 @@ const CoreActions = (() => {
     function sendPlayerTurn(text) {
         const clean = (text || '').trim();
         if (!clean) return false;
-        CoreNetwork.send('PLAYER_TURN', clean, 'world');
+        const actorId = DataStore.state.activeCharacterId || EntityId.PLAYER_DEFAULT;
+        CoreNetwork.send('PLAYER_TURN', clean, actorId);
         return true;
     }
 
     function sendWorldPulse() {
-        CoreNetwork.send('WORLD_PULSE', '', 'world');
+        CoreNetwork.send('WORLD_PULSE', '', EntityId.WORLD_MAIN);
     }
 
     function setPacing(mode) {
         if (!mode) return;
         DataStore.setPacingMode(mode);
-        CoreNetwork.send('SET_PACING', mode);
+        CoreNetwork.send('SET_PACING', mode, EntityId.WORLD_MAIN);
+    }
+
+    function commitAccumulatedRolls() {
+        const rolls = DataStore.state.accumulatedRolls;
+        if (!rolls || rolls.length === 0) return false;
+        CoreNetwork.send('ROLL_COMMIT', JSON.stringify(rolls), EntityId.DICE_TRAY);
+        DataStore.clearRolls();
+        return true;
     }
 
     function rollCustomDice(goal, formula = '3d6') {
@@ -661,14 +798,6 @@ const CoreActions = (() => {
 
         DataStore.addRoll(item);
         return item;
-    }
-
-    function commitAccumulatedRolls() {
-        const rolls = DataStore.state.accumulatedRolls;
-        if (!rolls || rolls.length === 0) return false;
-        CoreNetwork.send('ROLL_COMMIT', JSON.stringify(rolls));
-        DataStore.clearRolls();
-        return true;
     }
 
     function authHeaders(extra = {}) {
@@ -1797,8 +1926,13 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const userInput = document.getElementById('userInput');
     const sendTurn = () => {
-        if (CoreActions.sendPlayerTurn(userInput.value)) userInput.value = '';
+        const text = userInput.value.trim();
+        if (CoreActions.sendPlayerTurn(text)) {
+            appendChatMsg('player', text);
+            userInput.value = '';
+        }
     };
+
     document.getElementById('sendBtn')?.addEventListener('click', sendTurn);
     userInput?.addEventListener('keydown', (e) => { if (e.key === 'Enter') sendTurn(); });
 
@@ -1830,9 +1964,9 @@ document.addEventListener('DOMContentLoaded', async () => {
                 if (clock) clock.textContent = `Ход #${packet.worldVersion} • ${packet.status === 'BUSY' ? 'Оркестр работает...' : 'Ожидание игрока'}`;
             } else if (packet.event === 'STATE_UPDATE' && packet.payload) {
                 const res = typeof packet.payload === 'string' ? JSON.parse(packet.payload) : packet.payload;
-                appendChatMsg('player', res.playerAction);
                 appendChatMsg('narrator', res.narrator);
-            } else if (packet.event === 'ERROR' && packet.payload) {
+            }
+            else if (packet.event === 'ERROR' && packet.payload) {
                 appendChatMsg('system-note', `⚠️ Сбой оркестра: ${packet.payload}`);
             }
         }
@@ -1932,6 +2066,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
 <script src="/_shared/core/network/crypto.js"></script>
 <script src="/_shared/core/storage/file-bridge.js"></script>
+<script src="/_shared/core/storage/entity-id.js"></script>
 <script src="/_shared/core/storage/data-store.js"></script>
 <script src="/_shared/core/systems/theme-loader.js"></script>
 <script src="/_shared/core/network/network.js"></script>
@@ -2025,6 +2160,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
 <script src="/_shared/core/network/crypto.js"></script>
 <script src="/_shared/core/storage/file-bridge.js"></script>
+<script src="/_shared/core/storage/entity-id.js"></script>
 <script src="/_shared/core/storage/data-store.js"></script>
 <script src="/_shared/core/systems/theme-loader.js"></script>
 <script src="/_shared/core/network/network.js"></script>
@@ -4467,9 +4603,17 @@ function renderAgentBrowserTab(container, chData, browserCache, onDirty, onRefre
             opt.textContent = t.title.length > 42 ? t.title.slice(0, 42) + '…' : t.title;
             selTab.appendChild(opt);
         });
-        const saved = filteredTabs.find(t => (chData.model && t.title.includes(chData.model)) || (chData.targetUrlPattern && t.url.includes(chData.targetUrlPattern)));
-        if (saved) selTab.value = saved.title;
-        else { chData.model = filteredTabs[0].title; chData.targetUrlPattern = filteredTabs[0].url; }
+        const saved = filteredTabs.find(t =>
+            (chData.model && t.title.includes(chData.model)) ||
+            (chData.targetUrlPattern && t.url.includes(chData.targetUrlPattern))
+        );
+        if (saved) {
+            selTab.value = saved.title;
+        } else {
+            chData.model = filteredTabs[0].title;
+            chData.targetUrlPattern = filteredTabs[0].url.split('?')[0];
+            onDirty();
+        }
         badge.textContent = '✅';
         badge.title = 'Браузер активен, вкладка и DOM-элементы доступны';
     } else if (isCdpReady) {
@@ -4492,8 +4636,9 @@ function renderAgentBrowserTab(container, chData, browserCache, onDirty, onRefre
         onDirty();
     });
     selTab.addEventListener('change', (e) => {
+        const rawUrl = e.target.selectedOptions[0]?.dataset.url || '';
         chData.model = e.target.value;
-        chData.targetUrlPattern = e.target.selectedOptions[0]?.dataset.url || '';
+        chData.targetUrlPattern = rawUrl.split('?')[0];
         onDirty();
     });
     container.querySelector('.btn-refresh-browsers').addEventListener('click', () => onRefresh());
