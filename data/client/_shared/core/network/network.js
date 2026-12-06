@@ -150,16 +150,22 @@ const CoreNetwork = (() => {
             await openSocket();
         },
 
-        async send(event, payload = '') {
+        async send(event, payload = '', dataId = EntityId.SYSTEM_CORE) {
             if (!ws || ws.readyState !== WebSocket.OPEN) {
                 console.warn('[CoreNetwork] Сокет не готов к отправке:', event);
                 return false;
             }
 
+            if (!EntityId.isValid(dataId)) {
+                console.error('[CoreNetwork] Попытка отправить пакет с битым dataId:', dataId, event);
+                return false;
+            }
+
             const packet = {
+                worldVersion: localWorldVersion > 0 ? localWorldVersion : 1,
+                dataId: dataId,
                 event: event,
-                payload: typeof payload === 'string' ? payload : JSON.stringify(payload),
-                worldVersion: localWorldVersion
+                payload: typeof payload === 'string' ? payload : JSON.stringify(payload)
             };
 
             const jsonStr = JSON.stringify(packet);

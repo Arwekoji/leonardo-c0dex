@@ -1,6 +1,7 @@
 package org.maven.network.client.gateway.socket;
 
 import org.maven.config.section.Network;
+import org.maven.core.state.EntityId;
 import org.maven.core.state.World;
 import org.maven.network.Metrics;
 import org.maven.network.client.access.PacketCipher;
@@ -105,7 +106,7 @@ public class SessionRegistry {
 
     public void setBusy(boolean busyStatus) {
         if (isBusy.getAndSet(busyStatus) != busyStatus) {
-            broadcast(Packet.FromServer.status(worldState.currentTurn(), 1L, isBusy));
+            broadcast(Packet.FromServer.status(worldState.currentTurn(), EntityId.SYSTEM_CORE, isBusy));
         }
     }
 

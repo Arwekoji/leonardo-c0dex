@@ -1,6 +1,0 @@
-2026/12/05-00:59:51.391 31bc Reusing MANIFEST C:\Users\twi\IdeaProjects\Leonardo_C0dex\data\server\browser_profile_chrome\Default\Local Storage\leveldb/MANIFEST-000001
-2026/12/05-00:59:51.392 31bc Recovering log #3
-2026/12/05-00:59:51.394 31bc Reusing old log C:\Users\twi\IdeaProjects\Leonardo_C0dex\data\server\browser_profile_chrome\Default\Local Storage\leveldb/000003.log 
-2026/12/05-01:06:03.053 4228 Level-0 table #5: started
-2026/12/05-01:06:03.058 4228 Level-0 table #5: 80209 bytes OK
-2026/12/05-01:06:03.061 4228 Delete type=0 #3

@@ -43,7 +43,12 @@ public class WebGateway {
 
             if (Files.isDirectory(modsRootDir)) {
                 try (var modStream = Files.list(modsRootDir)) {
-                    modStream.filter(Files::isDirectory).forEach(modDir -> {
+                    var modDirs = modStream.filter(Files::isDirectory).sorted().toList();
+                    if (modDirs.size() > org.maven.core.state.EntityId.MAX_MOD_INDEX) {
+                        org.maven.util.design.writer.WriterConsole.printWarn(
+                                "Обнаружено модов: " + modDirs.size() + ". Активны только первые " + org.maven.core.state.EntityId.MAX_MOD_INDEX);
+                    }
+                    modDirs.stream().limit(org.maven.core.state.EntityId.MAX_MOD_INDEX).forEach(modDir -> {
                         Path modClientDir = modDir.resolve(Storage.FRONTEND_REL_CLIENT_DIR);
                         if (Files.isDirectory(modClientDir)) {
                             cfg.staticFiles.add(sf -> {

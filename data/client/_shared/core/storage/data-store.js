@@ -21,6 +21,7 @@ const DataStore = (() => {
         },
         themes: [],
         activeThemeId: typeof FileBridge !== 'undefined' ? FileBridge.loadSavedThemeId() : 'tl3-medieval',
+        activeCharacterId: typeof EntityId !== 'undefined' ? EntityId.PLAYER_DEFAULT : 0,
         pacingMode: 'FREE_ROAM',
         accumulatedRolls: []
     };

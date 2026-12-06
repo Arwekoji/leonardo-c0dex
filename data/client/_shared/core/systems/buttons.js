@@ -6,18 +6,27 @@ const CoreActions = (() => {
     function sendPlayerTurn(text) {
         const clean = (text || '').trim();
         if (!clean) return false;
-        CoreNetwork.send('PLAYER_TURN', clean, 'world');
+        const actorId = DataStore.state.activeCharacterId || EntityId.PLAYER_DEFAULT;
+        CoreNetwork.send('PLAYER_TURN', clean, actorId);
         return true;
     }
 
     function sendWorldPulse() {
-        CoreNetwork.send('WORLD_PULSE', '', 'world');
+        CoreNetwork.send('WORLD_PULSE', '', EntityId.WORLD_MAIN);
     }
 
     function setPacing(mode) {
         if (!mode) return;
         DataStore.setPacingMode(mode);
-        CoreNetwork.send('SET_PACING', mode);
+        CoreNetwork.send('SET_PACING', mode, EntityId.WORLD_MAIN);
+    }
+
+    function commitAccumulatedRolls() {
+        const rolls = DataStore.state.accumulatedRolls;
+        if (!rolls || rolls.length === 0) return false;
+        CoreNetwork.send('ROLL_COMMIT', JSON.stringify(rolls), EntityId.DICE_TRAY);
+        DataStore.clearRolls();
+        return true;
     }
 
     function rollCustomDice(goal, formula = '3d6') {
@@ -39,14 +48,6 @@ const CoreActions = (() => {
 
         DataStore.addRoll(item);
         return item;
-    }
-
-    function commitAccumulatedRolls() {
-        const rolls = DataStore.state.accumulatedRolls;
-        if (!rolls || rolls.length === 0) return false;
-        CoreNetwork.send('ROLL_COMMIT', JSON.stringify(rolls));
-        DataStore.clearRolls();
-        return true;
     }
 
     function authHeaders(extra = {}) {

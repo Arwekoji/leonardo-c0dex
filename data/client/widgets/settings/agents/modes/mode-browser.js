@@ -78,9 +78,17 @@ function renderAgentBrowserTab(container, chData, browserCache, onDirty, onRefre
             opt.textContent = t.title.length > 42 ? t.title.slice(0, 42) + '…' : t.title;
             selTab.appendChild(opt);
         });
-        const saved = filteredTabs.find(t => (chData.model && t.title.includes(chData.model)) || (chData.targetUrlPattern && t.url.includes(chData.targetUrlPattern)));
-        if (saved) selTab.value = saved.title;
-        else { chData.model = filteredTabs[0].title; chData.targetUrlPattern = filteredTabs[0].url; }
+        const saved = filteredTabs.find(t =>
+            (chData.model && t.title.includes(chData.model)) ||
+            (chData.targetUrlPattern && t.url.includes(chData.targetUrlPattern))
+        );
+        if (saved) {
+            selTab.value = saved.title;
+        } else {
+            chData.model = filteredTabs[0].title;
+            chData.targetUrlPattern = filteredTabs[0].url.split('?')[0];
+            onDirty();
+        }
         badge.textContent = '✅';
         badge.title = 'Браузер активен, вкладка и DOM-элементы доступны';
     } else if (isCdpReady) {
@@ -103,8 +111,9 @@ function renderAgentBrowserTab(container, chData, browserCache, onDirty, onRefre
         onDirty();
     });
     selTab.addEventListener('change', (e) => {
+        const rawUrl = e.target.selectedOptions[0]?.dataset.url || '';
         chData.model = e.target.value;
-        chData.targetUrlPattern = e.target.selectedOptions[0]?.dataset.url || '';
+        chData.targetUrlPattern = rawUrl.split('?')[0];
         onDirty();
     });
     container.querySelector('.btn-refresh-browsers').addEventListener('click', () => onRefresh());

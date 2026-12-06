@@ -51,11 +51,14 @@ public final class StyleRoutes {
 
         if (Files.isDirectory(modsRootDir)) {
             try (var modStream = Files.list(modsRootDir)) {
-                modStream.filter(Files::isDirectory).forEach(modDir ->
-                        collectThemesFromDir(modDir.resolve(Storage.FRONTEND_REL_THEMES_DIR), "custom", themesMap, mapper));
+                modStream.filter(Files::isDirectory)
+                        .sorted()
+                        .limit(org.maven.core.state.EntityId.MAX_MOD_INDEX)
+                        .forEach(modDir -> collectThemesFromDir(modDir.resolve(Storage.FRONTEND_REL_THEMES_DIR), "custom", themesMap, mapper));
             } catch (Exception ignored) {
             }
         }
+
         return themesMap.values();
     }
 

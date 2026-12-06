@@ -1,7 +1,7 @@
 package org.maven.network.agents.flow;
 
-import org.maven.config.AgentsService;
 import org.maven.config.ConfigManager;
+import org.maven.core.state.EntityId;
 import org.maven.core.state.World;
 import org.maven.network.agents.bridges.Bridge;
 import org.maven.network.agents.bridges.api.BridgeHttpApi;
@@ -21,7 +21,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Координатор игровых ходов: связывает входящие WebSocket-пакеты игроков с оркестром ИИ-агентов
+ * Координатор игровых ходов: маршрутизация пакетов по слоям EntityId и запуск оркестра
  */
 public class TurnCoordinator {
     private final TurnPipeline pipeline;
@@ -47,22 +47,30 @@ public class TurnCoordinator {
 
     public void handlePacket(Session session, Packet.FromClient packet) {
         Packet.FromClient.Event event = packet.event();
+        long targetId = packet.dataId();
+        EntityId.Domain domain = EntityId.domainOf(targetId);
         String payload = packet.payload() != null ? String.valueOf(packet.payload()).trim() : "";
 
         if (event == Packet.FromClient.Event.PLAYER_TURN && !payload.isBlank()) {
-            Thread.ofVirtual().start(() -> processPlayerTurn(payload));
+            if (domain != EntityId.Domain.ACTOR) {
+                gateway.sendPacket(session, Packet.FromServer.error(
+                        world.currentTurn(), EntityId.SYSTEM_CORE, "Ход игрока требует ID из домена ACTOR", new AtomicBoolean(false)));
+                return;
+            }
+            Thread.ofVirtual().start(() -> processPlayerTurn(targetId, payload));
+        } else if (event == Packet.FromClient.Event.WORLD_PULSE) {
+            Thread.ofVirtual().start(() -> processPlayerTurn(EntityId.WORLD_MAIN, "[WORLD PULSE] Advance world events and ambient scene details."));
         } else {
-            WriterConsole.printLog("Пакет [" + event + "] от клиента: " + payload);
+            WriterConsole.printLog("Пакет [" + event + "] (домен=" + domain + ", id=" + targetId + "): " + payload);
         }
     }
 
-    private void processPlayerTurn(String actionText) {
+    private void processPlayerTurn(long sourceId, String actionText) {
         if (pipeline.isBusy()) return;
 
         long turn = world.currentTurn();
-        AtomicBoolean busyFlag = new AtomicBoolean(true);
         gateway.setBusy(true);
-        gateway.broadcast(Packet.FromServer.status(turn, 1L, busyFlag));
+        gateway.broadcast(Packet.FromServer.status(turn, EntityId.WORLD_MAIN, new AtomicBoolean(true)));
 
         try {
             Map<String, Reply> replies = pipeline.runTurn(actionText, List.copyOf(recentHistory));
@@ -78,22 +86,23 @@ public class TurnCoordinator {
                 long nextTurn = world.nextTurn();
                 Map<String, Object> resultPayload = Map.of(
                         "turn", nextTurn,
+                        "actorId", sourceId,
                         "playerAction", actionText,
                         "narrator", narrator.text(),
                         "notes", extractNotes(replies)
                 );
                 gateway.broadcast(Packet.FromServer.message(
-                        nextTurn, 1L, Packet.FromServer.Event.STATE_UPDATE, resultPayload, new AtomicBoolean(false)
+                        nextTurn, EntityId.WORLD_MAIN, Packet.FromServer.Event.STATE_UPDATE, resultPayload, new AtomicBoolean(false)
                 ));
             } else {
                 String err = narrator != null ? narrator.errorCode() + ": " + narrator.errorMessage() : "UNKNOWN_AI_ERROR";
-                gateway.broadcast(Packet.FromServer.error(turn, 1L, err, new AtomicBoolean(false)));
+                gateway.broadcast(Packet.FromServer.error(turn, EntityId.WORLD_MAIN, err, new AtomicBoolean(false)));
             }
         } catch (Exception e) {
-            gateway.broadcast(Packet.FromServer.error(turn, 1L, "PIPELINE_EXCEPTION: " + e.getMessage(), new AtomicBoolean(false)));
+            gateway.broadcast(Packet.FromServer.error(turn, EntityId.WORLD_MAIN, "PIPELINE_EXCEPTION: " + e.getMessage(), new AtomicBoolean(false)));
         } finally {
             gateway.setBusy(false);
-            gateway.broadcast(Packet.FromServer.status(world.currentTurn(), 1L, new AtomicBoolean(false)));
+            gateway.broadcast(Packet.FromServer.status(world.currentTurn(), EntityId.WORLD_MAIN, new AtomicBoolean(false)));
         }
     }
 

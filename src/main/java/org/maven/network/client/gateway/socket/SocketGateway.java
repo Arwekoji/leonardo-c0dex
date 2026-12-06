@@ -5,6 +5,7 @@ import io.javalin.websocket.WsConnectContext;
 import io.javalin.websocket.WsErrorContext;
 import io.javalin.websocket.WsMessageContext;
 import org.maven.config.section.Network;
+import org.maven.core.state.EntityId;
 import org.maven.core.state.World;
 import org.maven.network.Metrics;
 import org.maven.network.client.access.ConnectionGuard;
@@ -56,7 +57,7 @@ public class SocketGateway {
         registry.kickDevice(rawToken);
         Session session = new Session(rawToken, config, ctx);
         registry.register(ctx.sessionId(), session);
-        registry.sendPacket(session, Packet.FromServer.status(worldState.currentTurn(), 1L, registry.busyFlag()));
+        registry.sendPacket(session, Packet.FromServer.status(worldState.currentTurn(), EntityId.SYSTEM_CORE, registry.busyFlag()));
     }
 
     public void onMessage(WsMessageContext ctx) {
@@ -113,7 +114,7 @@ public class SocketGateway {
     }
 
     private void sendError(Session session, String reason) {
-        registry.sendPacket(session, Packet.FromServer.error(worldState.currentTurn(), 1L, reason, registry.busyFlag()));
+        registry.sendPacket(session, Packet.FromServer.error(worldState.currentTurn(), EntityId.SYSTEM_CORE, reason, registry.busyFlag()));
     }
 
     public void sendPacket(Session session, Packet.FromServer packet) { registry.sendPacket(session, packet); }

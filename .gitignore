@@ -37,3 +37,7 @@ build/
 
 ### Mac OS ###
 .DS_Store
+data/server/browser_profile_*/
+logs/
+configs/trusted_tokens.json
+configs/client_settings.json

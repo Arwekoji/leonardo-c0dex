@@ -70,26 +70,22 @@ public class BridgeBrowserTab implements Bridge {
                     })()
                     """.formatted(escapedText, escapedText, escapedText);
 
+            String baselineBody = evalCdp(wsUrl, "(document.body.innerText || '').trim()");
+
             String injectRes = evalCdp(wsUrl, injectJs);
             if ("NO_INPUT".equals(injectRes)) {
                 long ms = (System.nanoTime() - startNs) / 1_000_000L;
                 return Reply.failure("DOM_MISSING", "Поле ввода не найдено на странице вкладки", ms);
             }
 
-            // Ожидание стабилизации последнего ответа в DOM (до 90 секунд)
-            String readJs = """
-                    (() => {
-                      const nodes = document.querySelectorAll('message-content, [data-message-author-role="assistant"], .ds-markdown, .prose');
-                      if (!nodes.length) return '';
-                      return (nodes[nodes.length - 1].innerText || '').trim();
-                    })()
-                    """;
-
+            // Ожидание появления и стабилизации нового ответа после нашего запроса (до 90 секунд)
             String prevText = "";
             int stableTicks = 0;
             for (int i = 0; i < 90; i++) {
                 Thread.sleep(1000);
-                String current = evalCdp(wsUrl, readJs);
+                String fullBody = evalCdp(wsUrl, "(document.body.innerText || '').trim()");
+                String current = extractNewReply(fullBody, baselineBody, payloadText);
+
                 if (!current.isBlank() && current.equals(prevText)) {
                     if (++stableTicks >= 2) {
                         long ms = (System.nanoTime() - startNs) / 1_000_000L;
@@ -112,11 +108,29 @@ public class BridgeBrowserTab implements Bridge {
         }
     }
 
+    private String extractNewReply(String fullBody, String baselineBody, String sentPrompt) {
+        if (fullBody == null || fullBody.isBlank()) return "";
+        String tail = fullBody;
+        int promptPos = fullBody.lastIndexOf(sentPrompt.trim());
+        if (promptPos >= 0) {
+            tail = fullBody.substring(promptPos + sentPrompt.trim().length());
+        } else if (baselineBody != null && !baselineBody.isBlank() && fullBody.length() > baselineBody.length()) {
+            tail = fullBody.substring(baselineBody.length());
+        }
+
+        for (String footerMarker : List.of("\nЗадайте вопрос", "\nAsk anything", "\nMessage ", "\nОтправить")) {
+            int cut = tail.indexOf(footerMarker);
+            if (cut >= 0) tail = tail.substring(0, cut);
+        }
+        return tail.trim();
+    }
+
     @SuppressWarnings("unchecked")
     private String findTargetWsUrl(Map<String, Object> cfg) {
         String endpoint = cfg.get("endpoint") != null ? cfg.get("endpoint").toString() : "";
         String targetTitle = cfg.get("model") != null ? cfg.get("model").toString() : "";
         String targetUrl = cfg.get("targetUrlPattern") != null ? cfg.get("targetUrlPattern").toString() : "";
+        String baseTargetUrl = targetUrl.split("\\?")[0];
 
         Map<String, Object> disc = TabFinder.discover(endpoint, mapper);
         List<Map<String, Object>> tabs = (List<Map<String, Object>>) disc.get("tabs");
@@ -125,8 +139,8 @@ public class BridgeBrowserTab implements Bridge {
         for (Map<String, Object> t : tabs) {
             String url = String.valueOf(t.get("url"));
             String title = String.valueOf(t.get("title"));
-            if (!targetUrl.isBlank() && url.contains(targetUrl)) return String.valueOf(t.get("wsUrl"));
             if (!targetTitle.isBlank() && title.contains(targetTitle)) return String.valueOf(t.get("wsUrl"));
+            if (!baseTargetUrl.isBlank() && url.startsWith(baseTargetUrl)) return String.valueOf(t.get("wsUrl"));
         }
         return null;
     }

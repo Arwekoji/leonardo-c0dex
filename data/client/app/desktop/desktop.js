@@ -130,8 +130,13 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const userInput = document.getElementById('userInput');
     const sendTurn = () => {
-        if (CoreActions.sendPlayerTurn(userInput.value)) userInput.value = '';
+        const text = userInput.value.trim();
+        if (CoreActions.sendPlayerTurn(text)) {
+            appendChatMsg('player', text);
+            userInput.value = '';
+        }
     };
+
     document.getElementById('sendBtn')?.addEventListener('click', sendTurn);
     userInput?.addEventListener('keydown', (e) => { if (e.key === 'Enter') sendTurn(); });
 
@@ -163,9 +168,9 @@ document.addEventListener('DOMContentLoaded', async () => {
                 if (clock) clock.textContent = `Ход #${packet.worldVersion} • ${packet.status === 'BUSY' ? 'Оркестр работает...' : 'Ожидание игрока'}`;
             } else if (packet.event === 'STATE_UPDATE' && packet.payload) {
                 const res = typeof packet.payload === 'string' ? JSON.parse(packet.payload) : packet.payload;
-                appendChatMsg('player', res.playerAction);
                 appendChatMsg('narrator', res.narrator);
-            } else if (packet.event === 'ERROR' && packet.payload) {
+            }
+            else if (packet.event === 'ERROR' && packet.payload) {
                 appendChatMsg('system-note', `⚠️ Сбой оркестра: ${packet.payload}`);
             }
         }
