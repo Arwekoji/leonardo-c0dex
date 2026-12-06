@@ -1,4 +1,4 @@
-name: Bundle Codebase for AI
+﻿name: Bundle Codebase for AI
 
 on:
   push:
@@ -18,27 +18,34 @@ jobs:
 
       - name: Generate CODEBASE.md
         run: |
-          echo "# Full Project Codebase: leonardo-c0dex" > CODEBASE.md
-          echo "" >> CODEBASE.md
-          echo "## Directory Tree" >> CODEBASE.md
-          echo '```text' >> CODEBASE.md
-          find . -maxdepth 4 -not -path '*/.*' -not -path './target*' | sort >> CODEBASE.md
-          echo '```' >> CODEBASE.md
-          echo "" >> CODEBASE.md
+          python3 -c '
+import os
 
-          find . -type f  -name "*.java" -o -name "*.xml" -o -name "*.json" -o -name "*.md" -o -name "*.properties" -o -name "*.yml"  \
-            -not -path '*/.*' \
-            -not -path './target/*' \
-            -not -name 'CODEBASE.md' | sort | while read -r file; do
-              echo "---" >> CODEBASE.md
-              echo "## File: \`\${file#./}\`" >> CODEBASE.md
-              ext="\${file##*.}"
-              echo "\`\`\`\$ext" >> CODEBASE.md
-              cat "\$file" >> CODEBASE.md
-              echo "" >> CODEBASE.md
-              echo '```' >> CODEBASE.md
-              echo "" >> CODEBASE.md
-          done
+exts = (".java", ".xml", ".json", ".md", ".properties", ".yml")
+lines = ["# Full Project Codebase: leonardo-c0dex\n\n## Directory Tree\n```text\n"]
+
+for root, dirs, files in os.walk("."):
+    dirs[:] = sorted([d for d in dirs if not d.startswith(".") and d != "target"])
+    for f in sorted(files):
+        if not f.startswith(".") and f != "CODEBASE.md":
+            lines.append(os.path.join(root, f)[2:].replace("\\", "/") + "\n")
+
+lines.append("```\n\n")
+
+for root, dirs, files in os.walk("."):
+    dirs[:] = sorted([d for d in dirs if not d.startswith(".") and d != "target"])
+    for f in sorted(files):
+        if f.endswith(exts) and f != "CODEBASE.md":
+            path = os.path.join(root, f)[2:].replace("\\", "/")
+            ext = f.rsplit(".", 1)[-1]
+            lines.append(f"---\n## File: `{path}`\n```{ext}\n")
+            with open(os.path.join(root, f), "r", encoding="utf-8", errors="replace") as fp:
+                lines.append(fp.read())
+            lines.append("\n```\n\n")
+
+with open("CODEBASE.md", "w", encoding="utf-8") as out:
+    out.writelines(lines)
+'
 
       - name: Commit and push CODEBASE.md
         run: |
