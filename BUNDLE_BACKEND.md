@@ -9,6 +9,10 @@ configs/client_settings.json
 configs/config.json
 configs/ipmirrors.json
 configs/trusted_tokens.json
+configs/drivers/agents/chatgpt.json
+configs/drivers/agents/deepseek.json
+configs/drivers/agents/gemini.json
+configs/drivers/agents/google_ai.json
 src/main/java/org/maven/Initializer.java
 src/main/java/org/maven/Main.java
 src/main/java/org/maven/package-info.java
@@ -26,6 +30,7 @@ src/main/java/org/maven/network/package-info.java
 src/main/java/org/maven/network/agents/bridges/Bridge.java
 src/main/java/org/maven/network/agents/bridges/api/BridgeHttpApi.java
 src/main/java/org/maven/network/agents/bridges/browser/BridgeBrowserTab.java
+src/main/java/org/maven/network/agents/bridges/browser/DriverRegistry.java
 src/main/java/org/maven/network/agents/bridges/browser/TabFinder.java
 src/main/java/org/maven/network/agents/bridges/local/BridgeLocalNet.java
 src/main/java/org/maven/network/agents/flow/AgentRouter.java
@@ -400,9 +405,12 @@ src/main/java/org/maven/util/service/reader/ReaderFile.java
       "enableDevMode" : true
     },
     "defaultTheme" : "tl3-medieval",
-    "maxChatDomMessages" : 60
+    "maxChatDomMessages" : 20
   },
-  "logic" : { },
+  "logic" : {
+    "browserLaunchAttempts" : 6,
+    "browserLaunchIntervalMs" : 1200
+  },
   "network" : {
     "serverPort" : 8080,
     "maxTrustedDevices" : 256,
@@ -447,6 +455,95 @@ src/main/java/org/maven/util/service/reader/ReaderFile.java
   "1f78b729-a0e7-4aba-abf8-300ab505cb06",
   "d6829a7b-56e0-4d18-997d-6493bc81a55b"
 ]
+```
+
+---
+## File: `configs/drivers/agents/chatgpt.json`
+```json
+{
+  "id": "chatgpt",
+  "tag": "GPT",
+  "name": "ChatGPT",
+  "urlPatterns": ["chatgpt.com", "https://openai.com"],
+  "selectors": {
+    "input": "#prompt-textarea, div[contenteditable='true']",
+    "sendButton": "button[data-testid='send-button'], button[aria-label*='Send']",
+    "replyContainer": "[data-message-author-role='assistant']",
+    "newChatButton": "a[href='/'], button[data-testid='create-new-chat-button']"
+  },
+  "stripPrefixes": [],
+  "stripSuffixes": []
+}
+
+```
+
+---
+## File: `configs/drivers/agents/deepseek.json`
+```json
+{
+  "id": "deepseek",
+  "tag": "DEEPSEEK",
+  "name": "DeepSeek Chat",
+  "urlPatterns": ["https://deepseek.com"],
+  "selectors": {
+    "input": "textarea",
+    "sendButton": "div[role='button'][aria-disabled='false']",
+    "replyContainer": ".ds-markdown",
+    "newChatButton": "div[class*='new-chat'], button[aria-label*='New chat']"
+  },
+  "stripPrefixes": [],
+  "stripSuffixes": []
+}
+
+```
+
+---
+## File: `configs/drivers/agents/gemini.json`
+```json
+{
+  "id": "gemini",
+  "tag": "GEMINI",
+  "name": "Google Gemini",
+  "urlPatterns": ["https://google.com"],
+  "selectors": {
+    "input": "div[contenteditable='true'][role='textbox'], rich-textarea div[contenteditable='true']",
+    "sendButton": "button[aria-label*='Send'], button[aria-label*='Отправить'], button.send-button",
+    "replyContainer": "message-content",
+    "newChatButton": "a[href='/app'], button[aria-label*='New chat'], button[aria-label*='Новый чат']"
+  },
+  "stripPrefixes": [],
+  "stripSuffixes": []
+}
+
+```
+
+---
+## File: `configs/drivers/agents/google_ai.json`
+```json
+{
+  "id": "google_ai",
+  "tag": "GOOGLE",
+  "name": "Google AI Mode",
+  "urlPatterns": ["https://google.com", "google.ru/search", "https://google.com", "google.ru/aimode"],
+  "selectors": {
+    "input": "textarea[name='q'], div[contenteditable='true'], textarea",
+    "sendButton": "button[aria-label*='Отправить'], button[aria-label*='Send'], button[type='submit']",
+    "replyContainer": "div[data-subtree='aimc'], div[data-attrid='wa:/description']",
+    "newChatButton": "a[href*='udm=50']"
+  },
+  "stripPrefixes": [
+    "Ответ в режиме ИИ",
+    "AI Overview"
+  ],
+  "stripSuffixes": [
+    "Показать ещё",
+    "Перейти к предыдущему запросу",
+    "Задайте вопрос",
+    "Ask anything",
+    "Создать общедоступную ссылку"
+  ]
+}
+
 ```
 
 ---
@@ -860,25 +957,30 @@ package org.maven.config.section;
 
 /**
  * Запись настроек логики, в т.ч. агентов
+ *
+ * @param browserLaunchAttempts   Число попыток опроса порта CDP после запуска браузера
+ * @param browserLaunchIntervalMs Интервал между попытками опроса в миллисекундах
  */
-public record Logic() {
+public record Logic(int browserLaunchAttempts, int browserLaunchIntervalMs) {
     // ======================== DEFAULT CONSTANTS ========================
+    public static final int DEFAULT_BROWSER_LAUNCH_ATTEMPTS = 6;
+    public static final int DEFAULT_BROWSER_LAUNCH_INTERVAL_MS = 1200;
     // ===================================================================
 
-    /**
-     * Компактный защитный конструктор
-     */
     public Logic {
+        if (browserLaunchAttempts <= 0 || browserLaunchAttempts > 30) {
+            browserLaunchAttempts = DEFAULT_BROWSER_LAUNCH_ATTEMPTS;
+        }
+        if (browserLaunchIntervalMs < 200 || browserLaunchIntervalMs > 10000) {
+            browserLaunchIntervalMs = DEFAULT_BROWSER_LAUNCH_INTERVAL_MS;
+        }
     }
 
-    /**
-     * Фабричный конструктор настроек по умолчанию
-     * @return Настройки по умолчанию
-     */
     public static Logic defaults() {
-        return new Logic();
+        return new Logic(DEFAULT_BROWSER_LAUNCH_ATTEMPTS, DEFAULT_BROWSER_LAUNCH_INTERVAL_MS);
     }
 }
+
 ```
 
 ---
@@ -945,7 +1047,15 @@ import java.nio.file.Path;
  * @param dirDataDef
  * @param dirDataMod
  */
-public record Storage(Path dirDataDef, Path dirDataMod, Path dirLogSystem, Path dirLogError, Path dirIpMirrors, Path dirClientSettings, Path dirAgents) {
+public record Storage(
+        Path dirDataDef,
+        Path dirDataMod,
+        Path dirLogSystem,
+        Path dirLogError,
+        Path dirIpMirrors,
+        Path dirClientSettings,
+        Path dirAgents,
+        Path dirAgentDrivers) {
     // ======================== DEFAULT CONSTANTS ========================
     public static final Path DEFAULT_DATA_DEF = Path.of("data");
     public static final Path DEFAULT_DATA_MOD = Path.of("mods"); // TODO: Потом добавить систему модинга
@@ -954,6 +1064,7 @@ public record Storage(Path dirDataDef, Path dirDataMod, Path dirLogSystem, Path 
     public static final Path DEFAULT_AGENTS_DIR = Path.of("configs/agents.json");
     public static final Path DEFAULT_LOG_SYSTEM_PATH = Path.of("logs/system.log");
     public static final Path DEFAULT_LOG_ERROR_PATH = Path.of("logs/errors.log");
+    public static final Path DEFAULT_DRIVERS_DIR = Path.of("configs/drivers/agents");
     // ===================================================================
     public static final Path FILE_TRUSTED_TOKENS = Path.of("configs/trusted_tokens.json");
     // ========================= FRONTEND HIERARCHY ======================
@@ -976,6 +1087,7 @@ public record Storage(Path dirDataDef, Path dirDataMod, Path dirLogSystem, Path 
         if (dirLogSystem == null) dirLogSystem = DEFAULT_LOG_SYSTEM_PATH;
         if (dirLogError == null) dirLogError = DEFAULT_LOG_ERROR_PATH;
         if (dirAgents == null) dirAgents = DEFAULT_AGENTS_DIR;
+        if (dirAgentDrivers == null) dirAgentDrivers = DEFAULT_DRIVERS_DIR;
     }
 
     /**
@@ -991,7 +1103,8 @@ public record Storage(Path dirDataDef, Path dirDataMod, Path dirLogSystem, Path 
                 DEFAULT_LOG_ERROR_PATH,
                 DEFAULT_IP_MIRRORS_PATH,
                 DEFAULT_CLIENT_CONFIG_DIR,
-                DEFAULT_AGENTS_DIR);
+                DEFAULT_AGENTS_DIR,
+                DEFAULT_DRIVERS_DIR);
     }
 }
 ```
@@ -1011,7 +1124,7 @@ package org.maven.config.section;
 public record Ui(WindowConfig window, String defaultTheme, int maxChatDomMessages) {
     // ======================== DEFAULT CONSTANTS ========================
     public static final String DEFAULT_THEME = "tl3-medieval";
-    public static final int DEFAULT_MAX_CHAT_DOM = 60;
+    public static final int DEFAULT_MAX_CHAT_DOM = 20;
     public static final int MIN_CHAT_DOM = 20;
     // ===================================================================
 
@@ -1507,6 +1620,7 @@ public class BridgeHttpApi implements Bridge {
 ```java
 package org.maven.network.agents.bridges.browser;
 
+import org.maven.config.section.Storage;
 import org.maven.network.Metrics;
 import org.maven.network.agents.bridges.Bridge;
 import org.maven.network.agents.format.Prompt;
@@ -1517,6 +1631,7 @@ import tools.jackson.databind.ObjectMapper;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.WebSocket;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -1526,90 +1641,63 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Мост управления внешней вкладкой браузера через WebSocket CDP (клонирование и очистка DOM)
+ * Мост управления внешней вкладкой браузера по спецификации драйвера (configs/drivers/agents/*.json)
  */
 public class BridgeBrowserTab implements Bridge {
     private final HttpClient httpClient = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
     private final ObjectMapper mapper;
+    private final Path modsRootDir;
     private final AtomicInteger cmdSeq = new AtomicInteger(1);
 
-    private static final String EXTRACT_DOM_JS = """
-            (() => {
-              const isActionNode = (el) => el && el.innerText && el.innerText.includes('[PLAYER ACTION]');
-
-              const findLastReplyContainer = () => {
-                const std = document.querySelectorAll('message-content, [data-message-author-role="assistant"], .ds-markdown, .prose');
-                if (std.length) return std[std.length - 1];
-
-                // Для Google AI Mode / универсальных страниц: ищем последний блок после последнего [PLAYER ACTION]
-                const allBlocks = Array.from(document.querySelectorAll('div, section, article'));
-                let lastPromptBlock = null;
-                for (const el of allBlocks) {
-                  if (isActionNode(el) && el.innerText.length < 4000) {
-                    lastPromptBlock = el;
-                  }
-                }
-                if (lastPromptBlock) {
-                  let sib = lastPromptBlock.nextElementSibling;
-                  while (sib && !(sib.innerText || '').trim()) sib = sib.nextElementSibling;
-                  if (sib && !isActionNode(sib)) return sib;
-                  if (lastPromptBlock.parentElement) return lastPromptBlock.parentElement;
-                }
-                return document.body;
-              };
-
-              const clone = findLastReplyContainer().cloneNode(true);
-              clone.querySelectorAll('button, svg, [role="button"], style, script, nav, header, footer, textarea, [contenteditable="true"]').forEach(n => n.remove());
-
-              const codeBlocks = [];
-              clone.querySelectorAll('pre').forEach(pre => {
-                const codeEl = pre.querySelector('code') || pre;
-                const rawCode = (codeEl.innerText || '').trim();
-                if (rawCode) codeBlocks.push('\\n```json\\n' + rawCode + '\\n```\\n');
-                pre.remove();
-              });
-
-              // Сохраняем структуру заголовков, абзацев и списков перед снятием текста
-              clone.querySelectorAll('h1, h2, h3, h4').forEach(h => {
-                const lvl = '#'.repeat(Number(h.tagName[1]) || 2);
-                h.textContent = '\\n\\n' + lvl + ' ' + h.textContent.trim() + '\\n';
-              });
-              clone.querySelectorAll('li').forEach(li => {
-                li.textContent = '\\n• ' + li.textContent.trim();
-              });
-              clone.querySelectorAll('p, blockquote, tr').forEach(p => {
-                p.appendChild(document.createTextNode('\\n\\n'));
-              });
-
-              const cleanText = (clone.innerText || '').trim();
-              return cleanText + (codeBlocks.length ? '\\n' + codeBlocks.join('\\n') : '');
-            })()
-            """;
+    private record MatchedTab(String wsUrl, String url, DriverRegistry.DriverSpec driver) {}
 
     public BridgeBrowserTab(ObjectMapper mapper) {
+        this(mapper, Storage.DEFAULT_DATA_MOD);
+    }
+
+    public BridgeBrowserTab(ObjectMapper mapper, Path modsRootDir) {
         this.mapper = mapper;
+        this.modsRootDir = modsRootDir;
     }
 
     @Override
     public boolean isReady(Map<String, Object> cfg) {
-        return findTargetWsUrl(cfg) != null;
+        return resolveTabAndDriver(cfg) != null;
     }
 
     @Override
     public Reply ask(Map<String, Object> cfg, Prompt prompt) {
         long startNs = System.nanoTime();
-        String wsUrl = findTargetWsUrl(cfg);
-        if (wsUrl == null) {
-            return Reply.failure("TAB_NOT_FOUND", "Вкладка браузера не найдена или порт CDP закрыт", 0);
+        MatchedTab target = resolveTabAndDriver(cfg);
+        if (target == null) {
+            return Reply.failure("TAB_NOT_FOUND", "Подходящая вкладка с активным драйвером не найдена", 0);
         }
 
+        DriverRegistry.DriverSpec drv = target.driver();
+        String wsUrl = target.wsUrl();
+
         try {
+            if (prompt.resetChat() && !drv.newChatButtonSelector().isBlank()) {
+                String resetJs = """
+                        (() => {
+                          const btn = document.querySelector(%s);
+                          if (btn) { btn.click(); return 'RESET'; }
+                          return 'NO_BTN';
+                        })()
+                        """.formatted(mapper.writeValueAsString(drv.newChatButtonSelector()));
+                if ("RESET".equals(evalCdp(wsUrl, resetJs))) {
+                    Thread.sleep(1200);
+                }
+            }
+
             String payloadText = prompt.buildMergedMessage();
             String escapedText = mapper.writeValueAsString(payloadText);
+            String escapedInputSel = mapper.writeValueAsString(drv.inputSelector());
+            String escapedSendSel = mapper.writeValueAsString(drv.sendButtonSelector());
 
             String injectJs = """
                     (() => {
-                      const el = document.querySelector('div[contenteditable="true"][role="textbox"], div[contenteditable="true"], textarea');
+                      const el = document.querySelector(%s);
                       if (!el) return 'NO_INPUT';
                       el.focus();
                       if (el.tagName === 'TEXTAREA') {
@@ -1621,28 +1709,30 @@ public class BridgeBrowserTab implements Bridge {
                         el.dispatchEvent(new InputEvent('input', { bubbles: true, data: %s }));
                       }
                       setTimeout(() => {
-                        const btn = document.querySelector('button[aria-label*="Send"], button[aria-label*="Отправить"], button[data-testid="send-button"]');
+                        const sendSel = %s;
+                        const btn = sendSel ? document.querySelector(sendSel) : null;
                         if (btn && !btn.disabled) btn.click();
                         else el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, bubbles: true }));
-                      }, 150);
+                      }, 180);
                       return 'SENT';
                     })()
-                    """.formatted(escapedText, escapedText, escapedText);
+                    """.formatted(escapedInputSel, escapedText, escapedText, escapedText, escapedSendSel);
 
-            String baselineDom = evalCdp(wsUrl, EXTRACT_DOM_JS);
+            String extractJs = buildExtractJs(drv);
+            String baselineDom = evalCdp(wsUrl, extractJs);
 
             String injectRes = evalCdp(wsUrl, injectJs);
             if ("NO_INPUT".equals(injectRes)) {
                 long ms = (System.nanoTime() - startNs) / 1_000_000L;
-                return Reply.failure("DOM_MISSING", "Поле ввода не найдено на странице вкладки", ms);
+                return Reply.failure("DOM_MISSING", "Поле ввода не найдено по селектору драйвера [" + drv.tag() + "]", ms);
             }
 
             String prevText = "";
             int stableTicks = 0;
             for (int i = 0; i < 90; i++) {
                 Thread.sleep(1000);
-                String fullDom = evalCdp(wsUrl, EXTRACT_DOM_JS);
-                String current = sliceNewReply(fullDom, baselineDom, payloadText);
+                String currentRaw = evalCdp(wsUrl, extractJs);
+                String current = cleanWithDriverRules(currentRaw, baselineDom, payloadText, drv);
 
                 if (!current.isBlank() && current.equals(prevText)) {
                     if (++stableTicks >= 2) {
@@ -1658,7 +1748,7 @@ public class BridgeBrowserTab implements Bridge {
 
             long ms = (System.nanoTime() - startNs) / 1_000_000L;
             return prevText.isBlank()
-                    ? Reply.failure("TIMEOUT", "Таймаут ожидания ответа от вкладки браузера", ms)
+                    ? Reply.failure("TIMEOUT", "Таймаут ожидания ответа от [" + drv.tag() + "]", ms)
                     : Reply.success(prevText, ms);
         } catch (Exception e) {
             long ms = (System.nanoTime() - startNs) / 1_000_000L;
@@ -1666,34 +1756,92 @@ public class BridgeBrowserTab implements Bridge {
         }
     }
 
-    private String sliceNewReply(String fullDom, String baselineDom, String sentPrompt) {
-        if (fullDom == null || fullDom.isBlank()) return "";
-        int promptPos = fullDom.lastIndexOf(sentPrompt.trim());
+    private String buildExtractJs(DriverRegistry.DriverSpec drv) throws Exception {
+        String containerSel = mapper.writeValueAsString(drv.replyContainerSelector());
+        return """
+                (() => {
+                  const sel = %s;
+                  let target = null;
+                  if (sel) {
+                    const list = document.querySelectorAll(sel);
+                    if (list.length) target = list[list.length - 1];
+                  }
+                  if (!target) target = document.body;
+
+                  const clone = target.cloneNode(true);
+                  clone.querySelectorAll('button, svg, [role="button"], style, script, nav, header, footer, textarea, [contenteditable="true"]').forEach(n => n.remove());
+
+                  const codeBlocks = [];
+                  clone.querySelectorAll('pre').forEach(pre => {
+                    const codeEl = pre.querySelector('code') || pre;
+                    const rawCode = (codeEl.innerText || '').trim();
+                    if (rawCode) codeBlocks.push('\\n```json\\n' + rawCode + '\\n```\\n');
+                    pre.remove();
+                  });
+
+                  clone.querySelectorAll('h1, h2, h3, h4').forEach(h => {
+                    const lvl = '#'.repeat(Number(h.tagName[1]) || 2);
+                    h.textContent = '\\n\\n' + lvl + ' ' + h.textContent.trim() + '\\n';
+                  });
+                  clone.querySelectorAll('li').forEach(li => {
+                    li.textContent = '\\n• ' + li.textContent.trim();
+                  });
+                  clone.querySelectorAll('p, blockquote, tr').forEach(p => {
+                    p.appendChild(document.createTextNode('\\n\\n'));
+                  });
+
+                  const cleanText = (clone.innerText || '').trim();
+                  return cleanText + (codeBlocks.length ? '\\n' + codeBlocks.join('\\n') : '');
+                })()
+                """.formatted(containerSel);
+    }
+
+    private String cleanWithDriverRules(String raw, String baseline, String sentPrompt, DriverRegistry.DriverSpec drv) {
+        if (raw == null || raw.isBlank()) return "";
+        if (baseline != null && raw.equals(baseline)) return "";
+
+        String text = raw;
+        int promptPos = text.lastIndexOf(sentPrompt.trim());
         if (promptPos >= 0) {
-            return fullDom.substring(promptPos + sentPrompt.trim().length()).trim();
+            text = text.substring(promptPos + sentPrompt.trim().length());
         }
-        if (baselineDom != null && !baselineDom.isBlank() && fullDom.equals(baselineDom)) {
-            return "";
+
+        for (String prefix : drv.stripPrefixes()) {
+            int pIdx = text.indexOf(prefix);
+            if (pIdx >= 0 && pIdx < 120) {
+                int lineEnd = text.indexOf('\n', pIdx);
+                text = lineEnd >= 0 ? text.substring(lineEnd + 1) : "";
+            }
         }
-        return fullDom.trim();
+        for (String suffix : drv.stripSuffixes()) {
+            int sIdx = text.indexOf(suffix);
+            if (sIdx >= 0) text = text.substring(0, sIdx);
+        }
+        return text.trim();
     }
 
     @SuppressWarnings("unchecked")
-    private String findTargetWsUrl(Map<String, Object> cfg) {
+    private MatchedTab resolveTabAndDriver(Map<String, Object> cfg) {
         String endpoint = cfg.get("endpoint") != null ? cfg.get("endpoint").toString() : "";
         String targetTitle = cfg.get("model") != null ? cfg.get("model").toString() : "";
         String targetUrl = cfg.get("targetUrlPattern") != null ? cfg.get("targetUrlPattern").toString() : "";
         String baseTargetUrl = targetUrl.split("\\?")[0];
 
-        Map<String, Object> disc = TabFinder.discover(endpoint, mapper);
+        Map<String, Object> disc = TabFinder.discover(endpoint, modsRootDir, mapper);
         List<Map<String, Object>> tabs = (List<Map<String, Object>>) disc.get("tabs");
         if (tabs == null || tabs.isEmpty()) return null;
 
         for (Map<String, Object> t : tabs) {
             String url = String.valueOf(t.get("url"));
             String title = String.valueOf(t.get("title"));
-            if (!targetTitle.isBlank() && title.contains(targetTitle)) return String.valueOf(t.get("wsUrl"));
-            if (!baseTargetUrl.isBlank() && url.startsWith(baseTargetUrl)) return String.valueOf(t.get("wsUrl"));
+            boolean match = (!targetTitle.isBlank() && title.contains(targetTitle))
+                    || (!baseTargetUrl.isBlank() && url.startsWith(baseTargetUrl));
+            if (match) {
+                DriverRegistry.DriverSpec drv = DriverRegistry.findForUrl(url, modsRootDir, mapper);
+                if (drv != null) {
+                    return new MatchedTab(String.valueOf(t.get("wsUrl")), url, drv);
+                }
+            }
         }
         return null;
     }
@@ -1738,6 +1886,126 @@ public class BridgeBrowserTab implements Bridge {
         }
     }
 }
+```
+
+---
+## File: `src/main/java/org/maven/network/agents/bridges/browser/DriverRegistry.java`
+```java
+package org.maven.network.agents.bridges.browser;
+
+import org.maven.config.section.Storage;
+import org.maven.core.state.EntityId;
+import org.maven.util.design.writer.WriterConsole;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Изолированный реестр декларативных драйверов веб-сервисов ИИ (configs/drivers/agents/*.json)
+ */
+public final class DriverRegistry {
+
+    public record DriverSpec(
+            String id,
+            String tag,
+            String name,
+            List<String> urlPatterns,
+            String inputSelector,
+            String sendButtonSelector,
+            String replyContainerSelector,
+            String newChatButtonSelector,
+            List<String> stripPrefixes,
+            List<String> stripSuffixes
+    ) {
+        public boolean matchesUrl(String url) {
+            if (url == null || url.isBlank()) return false;
+            String lower = url.toLowerCase();
+            return urlPatterns.stream().anyMatch(p -> !p.isBlank() && lower.contains(p.toLowerCase()));
+        }
+    }
+
+    private DriverRegistry() {}
+
+    public static List<DriverSpec> loadAll(Path modsRootDir, ObjectMapper mapper) {
+        Map<String, DriverSpec> drivers = new LinkedHashMap<>();
+        scanDir(Storage.DEFAULT_DRIVERS_DIR, mapper, drivers);
+
+        if (modsRootDir != null && Files.isDirectory(modsRootDir)) {
+            try (var stream = Files.list(modsRootDir)) {
+                stream.filter(Files::isDirectory)
+                        .sorted()
+                        .limit(EntityId.MAX_MOD_INDEX)
+                        .forEach(modDir -> scanDir(modDir.resolve("drivers/agents"), mapper, drivers));
+            } catch (Exception ignored) {}
+        }
+
+        WriterConsole.printLog("[DriverRegistry] Загружены драйверы из " + Storage.DEFAULT_DRIVERS_DIR.toAbsolutePath() + ": " + drivers.keySet());
+
+        return List.copyOf(drivers.values());
+    }
+
+    public static DriverSpec findForUrl(String url, Path modsRootDir, ObjectMapper mapper) {
+        for (DriverSpec spec : loadAll(modsRootDir, mapper)) {
+            if (spec.matchesUrl(url)) return spec;
+        }
+        return null;
+    }
+
+    private static void scanDir(Path dir, ObjectMapper mapper, Map<String, DriverSpec> out) {
+        if (dir == null || !Files.isDirectory(dir)) return;
+        try (var files = Files.list(dir)) {
+            files.filter(p -> Files.isRegularFile(p) && p.toString().endsWith(".json"))
+                    .sorted()
+                    .forEach(file -> {
+                        try {
+                            DriverSpec spec = parseDriver(file, mapper);
+                            if (spec != null) out.put(spec.id(), spec);
+                        } catch (Exception e) {
+                            WriterConsole.printWarn("[DriverRegistry] Повреждён драйвер " + file.getFileName() + ": " + e.getMessage());
+                        }
+                    });
+        } catch (Exception ignored) {}
+    }
+
+    private static DriverSpec parseDriver(Path file, ObjectMapper mapper) throws Exception {
+        JsonNode root = mapper.readTree(file.toFile());
+        String id = root.path("id").asString("").trim();
+        if (id.isBlank()) return null;
+
+        String tag = root.path("tag").asString(id.toUpperCase()).trim();
+        String name = root.path("name").asString(id).trim();
+        JsonNode sel = root.path("selectors");
+
+        return new DriverSpec(
+                id,
+                tag,
+                name,
+                readStringList(root.path("urlPatterns")),
+                sel.path("input").asString("div[contenteditable='true'], textarea"),
+                sel.path("sendButton").asString("button[aria-label*='Send'], button[aria-label*='Отправить']"),
+                sel.path("replyContainer").asString(""),
+                sel.path("newChatButton").asString(""),
+                readStringList(root.path("stripPrefixes")),
+                readStringList(root.path("stripSuffixes"))
+        );
+    }
+
+    private static List<String> readStringList(JsonNode arr) {
+        if (!arr.isArray()) return List.of();
+        List<String> list = new ArrayList<>();
+        for (JsonNode n : arr) {
+            String val = n.asString("").trim();
+            if (!val.isBlank()) list.add(val);
+        }
+        return List.copyOf(list);
+    }
+}
 
 ```
 
@@ -1764,15 +2032,16 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Обнаружение установленных/запущенных браузеров, запуск в режиме CDP и сканирование вкладок
+ * Обнаружение установленных/запущенных браузеров, запуск в режиме CDP и фильтрация вкладок по драйверам
  */
 public final class TabFinder {
     private static final List<Integer> DEFAULT_CDP_PORTS = List.of(9222, 9223, 9224, 9225);
     private static final Pattern DEBUG_PORT_PATTERN = Pattern.compile("--remote-debugging-port=(\\d+)");
+    private static final Duration CDP_PROBE_TIMEOUT = Duration.ofSeconds(2);
     private static final HttpClient CDP_CLIENT = HttpClient.newBuilder().connectTimeout(Duration.ofMillis(350)).build();
 
     private record BrowserDef(String id, String name, String exe, List<String> paths) {}
-    private record PortProbeResult(int port, String endpoint, String browser, List<Map<String, Object>> tabs) {}
+    private record PortProbeResult(int port, String endpoint, String browser, int totalPages, List<Map<String, Object>> matchedTabs) {}
 
     private static final List<BrowserDef> KNOWN_BROWSERS = List.of(
             new BrowserDef("firefox", "Mozilla Firefox", "firefox.exe", List.of(
@@ -1794,7 +2063,7 @@ public final class TabFinder {
 
     private TabFinder() {}
 
-    public static Map<String, Object> discover(String customEndpoint, ObjectMapper mapper) {
+    public static Map<String, Object> discover(String customEndpoint, Path modsRootDir, ObjectMapper mapper) {
         Set<Integer> portsToScan = new LinkedHashSet<>(DEFAULT_CDP_PORTS);
         if (customEndpoint != null && !customEndpoint.isBlank()) {
             try {
@@ -1803,32 +2072,36 @@ public final class TabFinder {
             } catch (Exception ignored) {}
         }
 
+        List<DriverRegistry.DriverSpec> drivers = DriverRegistry.loadAll(modsRootDir, mapper);
         Map<String, Map<String, Object>> browsers = collectInstalledAndRunning(portsToScan);
         List<Map<String, Object>> activeEndpoints = new ArrayList<>();
-        List<Map<String, Object>> openTabs = new ArrayList<>();
+        List<Map<String, Object>> matchedTabs = new ArrayList<>();
 
         try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
             var futures = portsToScan.stream()
-                    .map(p -> CompletableFuture.supplyAsync(() -> probeSinglePort(p, mapper), executor))
+                    .map(p -> CompletableFuture.supplyAsync(() -> probeSinglePort(p, drivers, mapper), executor))
                     .toList();
 
             for (var f : futures) {
                 PortProbeResult res = f.join();
                 if (res != null) {
-                    activeEndpoints.add(Map.of("endpoint", res.endpoint(), "port", res.port(), "browser", res.browser()));
-                    markBrowserReady(browsers, res.browser(), res.port());
-                    openTabs.addAll(res.tabs());
+                    activeEndpoints.add(Map.of(
+                            "endpoint", res.endpoint(),
+                            "port", res.port(),
+                            "browser", res.browser(),
+                            "totalTabs", res.totalPages()
+                    ));
+                    markBrowserReady(browsers, res.browser(), res.port(), res.totalPages());
+                    matchedTabs.addAll(res.matchedTabs());
                 }
             }
         }
-
-        WriterConsole.printLog("[CDP] Найдено портов: " + activeEndpoints.size() + ", вкладок: " + openTabs.size());
 
         return Map.of(
                 "cdpAvailable", !activeEndpoints.isEmpty(),
                 "browsers", new ArrayList<>(browsers.values()),
                 "endpoints", activeEndpoints,
-                "tabs", openTabs
+                "tabs", matchedTabs
         );
     }
 
@@ -1877,6 +2150,7 @@ public final class TabFinder {
                 entry.put("name", def.name());
                 entry.put("cdpPort", null);
                 entry.put("cdpReady", false);
+                entry.put("totalTabs", 0);
                 map.put(def.id(), entry);
             }
         }
@@ -1897,6 +2171,7 @@ public final class TabFinder {
                 entry.put("name", def.name());
                 entry.putIfAbsent("cdpPort", port);
                 entry.putIfAbsent("cdpReady", false);
+                entry.putIfAbsent("totalTabs", 0);
                 if (port != null) entry.put("cdpPort", port);
                 return entry;
             });
@@ -1904,23 +2179,23 @@ public final class TabFinder {
         return map;
     }
 
-    private static PortProbeResult probeSinglePort(int port, ObjectMapper mapper) {
+    private static PortProbeResult probeSinglePort(int port, List<DriverRegistry.DriverSpec> drivers, ObjectMapper mapper) {
         String baseUrl = "http://127.0.0.1:" + port;
         try {
             HttpResponse<String> verResp = CDP_CLIENT.send(
-                    HttpRequest.newBuilder(URI.create(baseUrl + "/json/version")).timeout(Duration.ofSeconds(2)).GET().build(),
+                    HttpRequest.newBuilder(URI.create(baseUrl + "/json/version")).timeout(CDP_PROBE_TIMEOUT).GET().build(),
                     HttpResponse.BodyHandlers.ofString());
             if (verResp.statusCode() != 200) return null;
 
             String version = mapper.readTree(verResp.body()).path("Browser").asString("Chromium");
-            List<Map<String, Object>> tabs = new ArrayList<>();
+            int totalPages = 0;
+            List<Map<String, Object>> matchedTabs = new ArrayList<>();
 
             HttpResponse<String> listResp = CDP_CLIENT.send(
-                    HttpRequest.newBuilder(URI.create(baseUrl + "/json/list")).timeout(Duration.ofSeconds(2)).GET().build(),
+                    HttpRequest.newBuilder(URI.create(baseUrl + "/json/list")).timeout(CDP_PROBE_TIMEOUT).GET().build(),
                     HttpResponse.BodyHandlers.ofString());
-            if (listResp.statusCode() != 200) {
-                org.maven.util.design.writer.WriterConsole.printLog("[CDP] /json/list HTTP " + listResp.statusCode() + ": " + listResp.body());
-            } else {
+
+            if (listResp.statusCode() == 200) {
                 JsonNode arr = mapper.readTree(listResp.body());
                 if (arr.isArray()) {
                     for (JsonNode t : arr) {
@@ -1929,18 +2204,32 @@ public final class TabFinder {
                         String wsUrl = t.path("webSocketDebuggerUrl").asString("");
                         if (!"page".equals(t.path("type").asString("")) || id.isBlank()) continue;
                         if (url.startsWith("chrome://") || url.startsWith("edge://") || url.startsWith("about:")) continue;
+
+                        totalPages++;
+                        DriverRegistry.DriverSpec matchedDriver = drivers.stream()
+                                .filter(d -> d.matchesUrl(url))
+                                .findFirst().orElse(null);
+                        if (matchedDriver == null) continue;
+
                         if (wsUrl.isBlank()) {
                             wsUrl = "ws://127.0.0.1:" + port + "/devtools/page/" + id;
                         }
                         String title = t.path("title").asString("");
-                        tabs.add(Map.of("id", id, "endpoint", baseUrl,
-                                "title", title.isBlank() ? url : title, "url", url, "wsUrl", wsUrl));
+                        matchedTabs.add(Map.of(
+                                "id", id,
+                                "endpoint", baseUrl,
+                                "title", title.isBlank() ? url : title,
+                                "url", url,
+                                "wsUrl", wsUrl,
+                                "driverId", matchedDriver.id(),
+                                "driverTag", matchedDriver.tag()
+                        ));
                     }
                 }
             }
-            return new PortProbeResult(port, baseUrl, version, tabs);
+            return new PortProbeResult(port, baseUrl, version, totalPages, matchedTabs);
         } catch (Exception e) {
-            org.maven.util.design.writer.WriterConsole.printLog("[CDP] Ошибка опроса порта " + port + ": " + e);
+            WriterConsole.printLog("[CDP] Ошибка опроса порта " + port + ": " + e.getMessage());
             return null;
         }
     }
@@ -1951,7 +2240,7 @@ public final class TabFinder {
         return m.find() ? Integer.parseInt(m.group(1)) : null;
     }
 
-    private static void markBrowserReady(Map<String, Map<String, Object>> browsers, String version, int port) {
+    private static void markBrowserReady(Map<String, Map<String, Object>> browsers, String version, int port, int totalPages) {
         String lower = version.toLowerCase();
         String id = lower.contains("firefox") ? "firefox"
                 : lower.contains("edg") ? "edge"
@@ -1962,10 +2251,10 @@ public final class TabFinder {
         if (entry != null) {
             entry.put("cdpReady", true);
             entry.put("cdpPort", port);
+            entry.put("totalTabs", totalPages);
         }
     }
 }
-
 ```
 
 ---
@@ -3497,7 +3786,7 @@ public final class BridgeAgentsUi {
                 ctx.status(401).result("{\"error\":\"Unauthorized\"}");
                 return;
             }
-            var discovery = TabFinder.discover(ctx.queryParam("endpoint"), mapper);
+            var discovery = TabFinder.discover(ctx.queryParam("endpoint"), configManager.getSettings().storage().dirDataMod(), mapper);
             ctx.contentType("application/json; charset=UTF-8")
                     .result(mapper.writeValueAsString(discovery));
         });
@@ -3768,8 +4057,19 @@ public final class StyleRoutes {
                 ctx.status(403).result("{\"error\":\"LOCAL_ONLY\"}");
                 return;
             }
-            Path clientCfgPath = configManager.getSettings().storage().dirClientSettings();
-            ctx.result(Files.exists(clientCfgPath) ? Files.readString(clientCfgPath) : "{}");
+            var settings = configManager.getSettings();
+            Path clientCfgPath = settings.storage().dirClientSettings();
+            Map<String, Object> result = new LinkedHashMap<>();
+            if (Files.exists(clientCfgPath)) {
+                JsonNode existing = mapper.readTree(clientCfgPath.toFile());
+                if (existing.isObject()) {
+                    existing.properties().forEach(e -> result.put(e.getKey(), mapper.convertValue(e.getValue(), Object.class)));
+                }
+            }
+            result.put("maxChatDomMessages", settings.ui().maxChatDomMessages());
+            result.put("browserLaunchAttempts", settings.logic().browserLaunchAttempts());
+            result.put("browserLaunchIntervalMs", settings.logic().browserLaunchIntervalMs());
+            ctx.result(mapper.writeValueAsString(result));
         });
 
         routes.get("/api/themes", ctx -> {

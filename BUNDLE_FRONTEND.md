@@ -30,6 +30,7 @@ data/client/app/mobile/index.html
 data/client/app/mobile/mobile.css
 data/client/app/mobile/mobile.js
 data/client/pages/central/campaigns/campaigns.html
+data/client/pages/central/chat/chat-history.js
 data/client/pages/central/chat/chat.css
 data/client/pages/central/chat/chat.html
 data/client/pages/central/codex/codex.html
@@ -638,6 +639,9 @@ const FileBridge = (() => {
                         serverIp: (parsed.serverIp || defaults.serverIp).trim(),
                         serverPort: String(parsed.serverPort || defaults.serverPort).trim(),
                         encryption: typeof parsed.encryption === 'boolean' ? parsed.encryption : true,
+                        maxChatDomMessages: Number(parsed.maxChatDomMessages) || 20,
+                        browserLaunchAttempts: Number(parsed.browserLaunchAttempts) || 6,
+                        browserLaunchIntervalMs: Number(parsed.browserLaunchIntervalMs) || 1200,
                         devMode: Boolean(parsed.devMode)
                     };
                     // Обновляем кэш localStorage свежими данными с диска
@@ -1882,6 +1886,13 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     crownBtns.forEach(btn => btn.addEventListener('click', () => openOverlay(btn.dataset.overlay)));
 
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            if (ChatHistory.hasPinnedTooltip()) ChatHistory.unpinTooltip();
+            else if (activeOverlayKey) closeOverlay(true);
+        }
+    });
+
     document.querySelectorAll('.panel-tabs').forEach(bar => {
         bar.querySelectorAll('.tab-btn').forEach(btn => {
             btn.addEventListener('click', () => {
@@ -1923,121 +1934,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (drawerArrow) drawerArrow.textContent = open ? '▼ Лог агентов' : '▲ Лог агентов';
     });
 
-    const tagTooltip = document.createElement('div');
-    tagTooltip.className = 'msg-tag-tooltip';
-    document.body.appendChild(tagTooltip);
-    let pinnedTagEl = null;
-
-    function positionTooltip(chip) {
-        const rect = chip.getBoundingClientRect();
-        tagTooltip.style.left = Math.max(8, Math.min(rect.left, window.innerWidth - 436)) + 'px';
-        const topAbove = rect.top - tagTooltip.offsetHeight - 6;
-        tagTooltip.style.top = (topAbove >= 8 ? topAbove : Math.min(rect.bottom + 6, window.innerHeight - tagTooltip.offsetHeight - 8)) + 'px';
-    }
-
-    function unpinTagTooltip() {
-        if (pinnedTagEl) {
-            pinnedTagEl.classList.remove('pinned');
-            pinnedTagEl = null;
-        }
-        tagTooltip.classList.remove('pinned');
-        tagTooltip.style.display = 'none';
-    }
-
-    document.addEventListener('click', (e) => {
-        if (pinnedTagEl && !tagTooltip.contains(e.target) && e.target !== pinnedTagEl) {
-            unpinTagTooltip();
-        }
-    });
-
-    document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') {
-            if (pinnedTagEl) unpinTagTooltip();
-            else if (activeOverlayKey) closeOverlay(true);
-        }
-    });
-
-    function formatMarkdownSafe(rawText) {
-        const div = document.createElement('div');
-        div.textContent = rawText;
-        const escaped = div.innerHTML;
-
-        return escaped
-            .split('\n')
-            .map(line => {
-                const trimmed = line.trim();
-                if (trimmed.startsWith('### ') || trimmed.startsWith('#### ')) {
-                    return `<h4>${trimmed.replace(/^#{3,4}\s+/, '')}</h4>`;
-                }
-                if (trimmed.startsWith('## ') || trimmed.startsWith('# ')) {
-                    return `<h3>${trimmed.replace(/^#{1,2}\s+/, '')}</h3>`;
-                }
-                return line;
-            })
-            .join('\n')
-            .replace(/`([^`]+)`/g, '<code>$1</code>')
-            .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-            .replace(/\*([^*]+)\*/g, '<em>$1</em>')
-            .replace(/\n{3,}/g, '\n\n');
-    }
-
-    function appendChatMsg(cls, text, tags = []) {
-        const stream = document.getElementById('chatStream');
-        if (!stream || (!text && (!tags || tags.length === 0))) return;
-        const div = document.createElement('div');
-        div.className = `msg ${cls}`;
-
-        if (text) {
-            const bodyEl = document.createElement('div');
-            bodyEl.innerHTML = formatMarkdownSafe(text);
-            div.appendChild(bodyEl);
-        }
-
-        if (Array.isArray(tags) && tags.length > 0) {
-            const bar = document.createElement('div');
-            bar.className = 'msg-tags-bar';
-            tags.forEach(t => {
-                const chip = document.createElement('span');
-                chip.className = 'msg-json-tag';
-                chip.textContent = t.label || 'JSON';
-
-                chip.addEventListener('mouseenter', () => {
-                    if (pinnedTagEl) return;
-                    tagTooltip.textContent = t.detail || '';
-                    tagTooltip.style.display = 'block';
-                    positionTooltip(chip);
-                });
-                chip.addEventListener('mouseleave', () => {
-                    if (!pinnedTagEl) tagTooltip.style.display = 'none';
-                });
-                chip.addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    if (pinnedTagEl === chip) {
-                        unpinTagTooltip();
-                        return;
-                    }
-                    unpinTagTooltip();
-                    pinnedTagEl = chip;
-                    chip.classList.add('pinned');
-                    tagTooltip.classList.add('pinned');
-                    tagTooltip.textContent = t.detail || '';
-                    tagTooltip.style.display = 'block';
-                    positionTooltip(chip);
-                });
-                bar.appendChild(chip);
-            });
-            div.appendChild(bar);
-        }
-
-        stream.appendChild(div);
-        stream.scrollTop = stream.scrollHeight;
-    }
-
     const userInput = document.getElementById('userInput');
     const sendTurn = () => {
         const text = userInput.value.trim();
         if (CoreActions.sendPlayerTurn(text)) {
-            appendChatMsg('player', text);
+            ChatHistory.append('player', text);
             userInput.value = '';
         }
     };
@@ -2054,6 +1955,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     await ThemeLoader.initSavedTheme();
     DiceTrayWidget.init();
+    ChatHistory.init();
     await CoreNetwork.connect({
         onStatus: updateNetUi,
         onPacket: (packet) => {
@@ -2062,9 +1964,9 @@ document.addEventListener('DOMContentLoaded', async () => {
                 if (clock) clock.textContent = `Ход #${packet.worldVersion} • ${packet.status === 'BUSY' ? 'Оркестр работает...' : 'Ожидание игрока'}`;
             } else if (packet.event === 'STATE_UPDATE' && packet.payload) {
                 const res = typeof packet.payload === 'string' ? JSON.parse(packet.payload) : packet.payload;
-                appendChatMsg('narrator', res.narrator, res.tags || []);
+                ChatHistory.append('narrator', res.narrator, res.tags || []);
             } else if (packet.event === 'ERROR' && packet.payload) {
-                appendChatMsg('system-note', `⚠️ Сбой оркестра: ${packet.payload}`);
+                ChatHistory.append('system-note', `⚠️ Сбой оркестра: ${packet.payload}`);
             }
         }
     });
@@ -2083,7 +1985,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     }
 });
-
 
 ```
 
@@ -2185,6 +2086,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 <script src="/widgets/settings/agents/agents-store.js"></script>
 <script src="/widgets/settings/agents/agents-row.js"></script>
 <script src="/widgets/settings/agents/agents.js"></script>
+<script src="/pages/central/chat/chat-history.js"></script>
 
 <script src="/app/desktop/desktop.js"></script>
 </body>
@@ -2585,6 +2487,180 @@ document.addEventListener('DOMContentLoaded', async () => {
 ```
 
 ---
+## File: `data/client/pages/central/chat/chat-history.js`
+```js
+/**
+ * Управление окном последних N сообщений чата (из Ui.maxChatDomMessages),
+ * ленивой подгрузкой истории и очисткой кэша DOM.
+ */
+const ChatHistory = (() => {
+    const PAGE_STEP = 10;
+    const history = [];
+    let renderedStartIdx = 0;
+
+    const tagTooltip = document.createElement('div');
+    tagTooltip.className = 'msg-tag-tooltip';
+    document.body.appendChild(tagTooltip);
+    let pinnedTagEl = null;
+
+    function getLimit() {
+        return Number(DataStore.state.netConfig?.maxChatDomMessages) || 20;
+    }
+
+    function positionTooltip(chip) {
+        const rect = chip.getBoundingClientRect();
+        tagTooltip.style.left = Math.max(8, Math.min(rect.left, window.innerWidth - 436)) + 'px';
+        const topAbove = rect.top - tagTooltip.offsetHeight - 6;
+        tagTooltip.style.top = (topAbove >= 8 ? topAbove : Math.min(rect.bottom + 6, window.innerHeight - tagTooltip.offsetHeight - 8)) + 'px';
+    }
+
+    function unpinTooltip() {
+        if (pinnedTagEl) {
+            pinnedTagEl.classList.remove('pinned');
+            pinnedTagEl = null;
+        }
+        tagTooltip.classList.remove('pinned');
+        tagTooltip.style.display = 'none';
+    }
+
+    function formatMarkdownSafe(rawText) {
+        const div = document.createElement('div');
+        div.textContent = rawText;
+        return div.innerHTML
+            .split('\n')
+            .map(line => {
+                const t = line.trim();
+                if (t.startsWith('### ') || t.startsWith('#### ')) return `<h4>${t.replace(/^#{3,4}\s+/, '')}</h4>`;
+                if (t.startsWith('## ') || t.startsWith('# ')) return `<h3>${t.replace(/^#{1,2}\s+/, '')}</h3>`;
+                return line;
+            })
+            .join('\n')
+            .replace(/`([^`]+)`/g, '<code>$1</code>')
+            .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+            .replace(/\*([^*]+)\*/g, '<em>$1</em>')
+            .replace(/\n{3,}/g, '\n\n');
+    }
+
+    function buildMsgNode(item) {
+        const div = document.createElement('div');
+        div.className = `msg ${item.cls}`;
+
+        if (item.text) {
+            const bodyEl = document.createElement('div');
+            bodyEl.innerHTML = formatMarkdownSafe(item.text);
+            div.appendChild(bodyEl);
+        }
+
+        if (Array.isArray(item.tags) && item.tags.length > 0) {
+            const bar = document.createElement('div');
+            bar.className = 'msg-tags-bar';
+            item.tags.forEach(t => {
+                const chip = document.createElement('span');
+                chip.className = 'msg-json-tag';
+                chip.textContent = t.label || 'JSON';
+
+                chip.addEventListener('mouseenter', () => {
+                    if (pinnedTagEl) return;
+                    tagTooltip.textContent = t.detail || '';
+                    tagTooltip.style.display = 'block';
+                    positionTooltip(chip);
+                });
+                chip.addEventListener('mouseleave', () => {
+                    if (!pinnedTagEl) tagTooltip.style.display = 'none';
+                });
+                chip.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    if (pinnedTagEl === chip) { unpinTooltip(); return; }
+                    unpinTooltip();
+                    pinnedTagEl = chip;
+                    chip.classList.add('pinned');
+                    tagTooltip.classList.add('pinned');
+                    tagTooltip.textContent = t.detail || '';
+                    tagTooltip.style.display = 'block';
+                    positionTooltip(chip);
+                });
+                bar.appendChild(chip);
+            });
+            div.appendChild(bar);
+        }
+        return div;
+    }
+
+    function syncControls() {
+        const btnMore = document.getElementById('btnLoadMoreChat');
+        const btnClear = document.getElementById('btnClearChatCache');
+        const limit = getLimit();
+        const total = history.length;
+        const renderedCount = total - renderedStartIdx;
+
+        if (btnMore) btnMore.style.display = (total > limit && renderedStartIdx > 0) ? 'inline-block' : 'none';
+        if (btnClear) btnClear.style.display = (total > limit && renderedCount > limit) ? 'inline-block' : 'none';
+    }
+
+    function trimToWindowAndScrollBottom() {
+        const stream = document.getElementById('chatStream');
+        if (!stream) return;
+        const limit = getLimit();
+        renderedStartIdx = Math.max(0, history.length - limit);
+
+        stream.innerHTML = '';
+        for (let i = renderedStartIdx; i < history.length; i++) {
+            stream.appendChild(buildMsgNode(history[i]));
+        }
+        stream.scrollTop = stream.scrollHeight;
+        syncControls();
+    }
+
+    function loadMore() {
+        const stream = document.getElementById('chatStream');
+        if (!stream || renderedStartIdx <= 0) return;
+
+        const prevHeight = stream.scrollHeight;
+        const nextStart = Math.max(0, renderedStartIdx - PAGE_STEP);
+        const frag = document.createDocumentFragment();
+        for (let i = nextStart; i < renderedStartIdx; i++) {
+            frag.appendChild(buildMsgNode(history[i]));
+        }
+        stream.insertBefore(frag, stream.firstChild);
+        renderedStartIdx = nextStart;
+        stream.scrollTop = stream.scrollHeight - prevHeight;
+        syncControls();
+    }
+
+    function append(cls, text, tags = []) {
+        if (!text && (!tags || tags.length === 0)) return;
+        const stream = document.getElementById('chatStream');
+        const limit = getLimit();
+        const item = { cls, text, tags };
+        history.push(item);
+
+        if (!stream) return;
+        stream.appendChild(buildMsgNode(item));
+
+        // Если пользователь не открывал старый кэш — поддерживаем окно ровно из limit последних сообщений
+        if ((history.length - renderedStartIdx) === limit + 1 && stream.firstChild) {
+            stream.removeChild(stream.firstChild);
+            renderedStartIdx++;
+        }
+
+        stream.scrollTop = stream.scrollHeight;
+        syncControls();
+    }
+
+    function init() {
+        document.getElementById('btnLoadMoreChat')?.addEventListener('click', loadMore);
+        document.getElementById('btnClearChatCache')?.addEventListener('click', trimToWindowAndScrollBottom);
+        document.addEventListener('click', (e) => {
+            if (pinnedTagEl && !tagTooltip.contains(e.target) && e.target !== pinnedTagEl) unpinTooltip();
+        });
+    }
+
+    return { init, append, unpinTooltip, hasPinnedTooltip: () => Boolean(pinnedTagEl) };
+})();
+
+```
+
+---
 ## File: `data/client/pages/central/chat/chat.css`
 ```css
 /* ================= ОБЩИЕ СТИЛИ ЧАТА И ВВОДА (DESKTOP & MOBILE) ================= */
@@ -2742,12 +2818,59 @@ document.addEventListener('DOMContentLoaded', async () => {
     align-items: center;
 }
 
+/* ОБЁРТКА ЛЕНТЫ ЧАТА И КНОПКИ ИСТОРИИ / КЭША */
+.chat-stream-wrap {
+    position: relative;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    min-height: 0;
+}
+
+.chat-history-btn {
+    align-self: center;
+    padding: 4px 12px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ink-main);
+    background: var(--bg-panel-alt);
+    border: 1px solid var(--border-ink);
+    border-radius: 3px;
+    cursor: pointer;
+    z-index: 10;
+    box-shadow: var(--shadow-panel);
+    transition: background 0.15s;
+}
+
+.chat-history-btn:hover {
+    background: var(--bg-panel);
+    border-color: var(--col-leo);
+}
+
+.top-load-btn {
+    margin: 6px 0 0 0;
+    flex-shrink: 0;
+}
+
+.bottom-clear-btn {
+    position: absolute;
+    bottom: 10px;
+    right: 16px;
+    border-color: var(--col-leo);
+}
+
 ```
 
 ---
 ## File: `data/client/pages/central/chat/chat.html`
 ```html
-<div class="chat-area" id="chatStream"></div>
+<div class="chat-stream-wrap">
+  <button type="button" class="chat-history-btn top-load-btn" id="btnLoadMoreChat" style="display:none;">▲ Прогрузить больше</button>
+  <div class="chat-area" id="chatStream"></div>
+  <button type="button" class="chat-history-btn bottom-clear-btn" id="btnClearChatCache" style="display:none;">▼ Вернуться вниз и стереть кэш</button>
+</div>
 
 <div class="status-band" id="statusBand">
   <div class="band-counters">
@@ -3978,8 +4101,23 @@ const AgentsRow = (() => {
             });
         } else if (proto === 'BROWSER_TAB') {
             const refresh = async () => { await AgentsStore.fetchBrowsers(); renderMode(paneEl, roleMeta, chData, onDirty); };
-            const launch = (browserId) => {
-                fetch('/api/browser-launch', { method: 'POST', headers: AgentsStore.authHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ browserId }) }).then(() => setTimeout(refresh, 1500)).catch(() => {});
+            const launch = async (browserId) => {
+                try {
+                    await fetch('/api/browser-launch', {
+                        method: 'POST',
+                        headers: AgentsStore.authHeaders({ 'Content-Type': 'application/json' }),
+                        body: JSON.stringify({ browserId })
+                    });
+                    const attempts = DataStore.state.netConfig.browserLaunchAttempts || 6;
+                    const intervalMs = DataStore.state.netConfig.browserLaunchIntervalMs || 1200;
+                    for (let attempt = 0; attempt < attempts; attempt++) {
+                        await new Promise(r => setTimeout(r, intervalMs));
+                        const cache = await AgentsStore.fetchBrowsers();
+                        renderMode(paneEl, roleMeta, chData, onDirty);
+                        const ready = (cache.browsers || []).some(b => b.id === browserId && b.cdpReady);
+                        if (ready) break;
+                    }
+                } catch (_) {}
             };
             renderAgentBrowserTab(box, chData, AgentsStore.getBrowsers(), onDirty, refresh, launch);
         } else if (proto === 'API') {
@@ -4734,7 +4872,7 @@ function renderAgentApi(container, roleMeta, chData, onDirty) {
 ## File: `data/client/widgets/settings/agents/modes/mode-browser.js`
 ```js
 /**
- * Режим 2: Внешний браузер (выбор браузера, кнопка запуска, вкладки и статус DOM).
+ * Режим 2: Внешний браузер (выбор браузера, кнопка запуска, вкладки с тегами драйверов и статус).
  */
 function renderAgentBrowserTab(container, chData, browserCache, onDirty, onRefresh, onLaunch) {
     const browsers = browserCache.browsers || [];
@@ -4748,8 +4886,8 @@ function renderAgentBrowserTab(container, chData, browserCache, onDirty, onRefre
             <button type="button" class="pill-btn btn-launch-browser" title="Запустить выбранный браузер в особом режиме отладки">🚀</button>
         </div>
         <div class="mode-inline-row">
-            <select class="mini-input sel-tab" title="Открытые вкладки выбранного браузера" disabled></select>
-            <span class="proto-status-badge" title="Статус обнаружения нужных DOM-элементов">❌</span>
+            <select class="mini-input sel-tab" title="Открытые вкладки с поддержкой драйверов ИИ" disabled></select>
+            <span class="proto-status-badge" title="Статус обнаружения драйвера и вкладки">❌</span>
         </div>
         <div class="reset-chat-inline" title="Создавать новый чистый чат каждые N сообщений (0 = не сбрасывать)">
             <span>Новый чат каждые:</span>
@@ -4770,6 +4908,7 @@ function renderAgentBrowserTab(container, chData, browserCache, onDirty, onRefre
             opt.value = b.id || '';
             opt.dataset.endpoint = b.cdpPort ? `http://127.0.0.1:${b.cdpPort}` : '';
             opt.dataset.cdpReady = b.cdpReady ? '1' : '0';
+            opt.dataset.totalTabs = String(b.totalTabs ?? 0);
             opt.textContent = b.cdpReady ? `${b.name} (порт ${b.cdpPort})` : `${b.name} (не запущен в CDP)`;
             selBrowser.appendChild(opt);
         });
@@ -4779,13 +4918,13 @@ function renderAgentBrowserTab(container, chData, browserCache, onDirty, onRefre
                 opt.value = ep.endpoint;
                 opt.dataset.endpoint = ep.endpoint;
                 opt.dataset.cdpReady = '1';
+                opt.dataset.totalTabs = String(ep.totalTabs ?? 0);
                 opt.textContent = `${ep.browser} (порт ${ep.port})`;
                 selBrowser.appendChild(opt);
             });
         }
     }
 
-    // Восстанавливаем выбор по browserId (или по сохранённому endpoint)
     if (chData.browserId) {
         const byId = Array.from(selBrowser.options).find(o => o.value === chData.browserId);
         if (byId) selBrowser.value = chData.browserId;
@@ -4801,7 +4940,9 @@ function renderAgentBrowserTab(container, chData, browserCache, onDirty, onRefre
     }
 
     const activeEp = chData.endpoint;
-    const isCdpReady = Boolean(activeEp) && (selectedOpt?.dataset.cdpReady === '1' || endpoints.some(e => e.endpoint === activeEp));
+    const epObj = endpoints.find(e => e.endpoint === activeEp);
+    const isCdpReady = Boolean(activeEp) && (selectedOpt?.dataset.cdpReady === '1' || Boolean(epObj));
+    const totalPages = epObj ? (epObj.totalTabs ?? 0) : Number(selectedOpt?.dataset.totalTabs ?? 0);
     const filteredTabs = activeEp ? tabs.filter(t => t.endpoint === activeEp) : [];
 
     if (isCdpReady && filteredTabs.length > 0) {
@@ -4810,7 +4951,9 @@ function renderAgentBrowserTab(container, chData, browserCache, onDirty, onRefre
             const opt = document.createElement('option');
             opt.value = t.title;
             opt.dataset.url = t.url;
-            opt.textContent = t.title.length > 42 ? t.title.slice(0, 42) + '…' : t.title;
+            const tagPrefix = t.driverTag ? `[${t.driverTag}] ` : '';
+            const shortTitle = t.title.length > 36 ? t.title.slice(0, 36) + '…' : t.title;
+            opt.textContent = `${tagPrefix}${shortTitle}`;
             selTab.appendChild(opt);
         });
         const saved = filteredTabs.find(t =>
@@ -4825,12 +4968,12 @@ function renderAgentBrowserTab(container, chData, browserCache, onDirty, onRefre
             onDirty();
         }
         badge.textContent = '✅';
-        badge.title = 'Браузер активен, вкладка и DOM-элементы доступны';
+        badge.title = 'Драйвер активен, вкладка ИИ обнаружена';
     } else if (isCdpReady) {
         selTab.disabled = true;
-        selTab.innerHTML = `<option value="">Нет открытых вкладок ИИ</option>`;
+        selTab.innerHTML = `<option value="">Подходящие сервисы не найдены. Вкладок: ${totalPages}</option>`;
         badge.textContent = '🟠';
-        badge.title = 'Браузер запущен в особом режиме, но вкладка не найдена';
+        badge.title = 'Браузер запущен в особом режиме, но вкладки с известными драйверами ИИ не открыты';
     } else {
         selTab.disabled = true;
         selTab.innerHTML = `<option value="">Запустите браузер кнопкой 🚀</option>`;
