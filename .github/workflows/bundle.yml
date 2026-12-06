@@ -1,0 +1,51 @@
+name: Bundle Codebase for AI
+
+on:
+  push:
+    branches: [ main ]
+    paths-ignore:
+      - 'CODEBASE.md'
+
+permissions:
+  contents: write
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Generate CODEBASE.md
+        run: |
+          echo "# Full Project Codebase: leonardo-c0dex" > CODEBASE.md
+          echo "" >> CODEBASE.md
+          echo "## Directory Tree" >> CODEBASE.md
+          echo '```text' >> CODEBASE.md
+          find . -maxdepth 4 -not -path '*/.*' -not -path './target*' | sort >> CODEBASE.md
+          echo '```' >> CODEBASE.md
+          echo "" >> CODEBASE.md
+
+          find . -type f  -name "*.java" -o -name "*.xml" -o -name "*.json" -o -name "*.md" -o -name "*.properties" -o -name "*.yml"  \
+            -not -path '*/.*' \
+            -not -path './target/*' \
+            -not -name 'CODEBASE.md' | sort | while read -r file; do
+              echo "---" >> CODEBASE.md
+              echo "## File: \`\${file#./}\`" >> CODEBASE.md
+              ext="\${file##*.}"
+              echo "\`\`\`\$ext" >> CODEBASE.md
+              cat "\$file" >> CODEBASE.md
+              echo "" >> CODEBASE.md
+              echo '```' >> CODEBASE.md
+              echo "" >> CODEBASE.md
+          done
+
+      - name: Commit and push CODEBASE.md
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@https://github.com"
+          git add CODEBASE.md
+          if ! git diff --staged --quiet; then
+            git commit -m "chore: update CODEBASE.md"
+            git push
+          fi
