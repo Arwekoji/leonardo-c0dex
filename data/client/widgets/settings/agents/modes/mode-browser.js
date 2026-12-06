@@ -1,5 +1,5 @@
 /**
- * Режим 2: Внешний браузер (выбор браузера, кнопка запуска, вкладки и статус DOM).
+ * Режим 2: Внешний браузер (выбор браузера, кнопка запуска, вкладки с тегами драйверов и статус).
  */
 function renderAgentBrowserTab(container, chData, browserCache, onDirty, onRefresh, onLaunch) {
     const browsers = browserCache.browsers || [];
@@ -13,8 +13,8 @@ function renderAgentBrowserTab(container, chData, browserCache, onDirty, onRefre
             <button type="button" class="pill-btn btn-launch-browser" title="Запустить выбранный браузер в особом режиме отладки">🚀</button>
         </div>
         <div class="mode-inline-row">
-            <select class="mini-input sel-tab" title="Открытые вкладки выбранного браузера" disabled></select>
-            <span class="proto-status-badge" title="Статус обнаружения нужных DOM-элементов">❌</span>
+            <select class="mini-input sel-tab" title="Открытые вкладки с поддержкой драйверов ИИ" disabled></select>
+            <span class="proto-status-badge" title="Статус обнаружения драйвера и вкладки">❌</span>
         </div>
         <div class="reset-chat-inline" title="Создавать новый чистый чат каждые N сообщений (0 = не сбрасывать)">
             <span>Новый чат каждые:</span>
@@ -35,6 +35,7 @@ function renderAgentBrowserTab(container, chData, browserCache, onDirty, onRefre
             opt.value = b.id || '';
             opt.dataset.endpoint = b.cdpPort ? `http://127.0.0.1:${b.cdpPort}` : '';
             opt.dataset.cdpReady = b.cdpReady ? '1' : '0';
+            opt.dataset.totalTabs = String(b.totalTabs ?? 0);
             opt.textContent = b.cdpReady ? `${b.name} (порт ${b.cdpPort})` : `${b.name} (не запущен в CDP)`;
             selBrowser.appendChild(opt);
         });
@@ -44,13 +45,13 @@ function renderAgentBrowserTab(container, chData, browserCache, onDirty, onRefre
                 opt.value = ep.endpoint;
                 opt.dataset.endpoint = ep.endpoint;
                 opt.dataset.cdpReady = '1';
+                opt.dataset.totalTabs = String(ep.totalTabs ?? 0);
                 opt.textContent = `${ep.browser} (порт ${ep.port})`;
                 selBrowser.appendChild(opt);
             });
         }
     }
 
-    // Восстанавливаем выбор по browserId (или по сохранённому endpoint)
     if (chData.browserId) {
         const byId = Array.from(selBrowser.options).find(o => o.value === chData.browserId);
         if (byId) selBrowser.value = chData.browserId;
@@ -66,7 +67,9 @@ function renderAgentBrowserTab(container, chData, browserCache, onDirty, onRefre
     }
 
     const activeEp = chData.endpoint;
-    const isCdpReady = Boolean(activeEp) && (selectedOpt?.dataset.cdpReady === '1' || endpoints.some(e => e.endpoint === activeEp));
+    const epObj = endpoints.find(e => e.endpoint === activeEp);
+    const isCdpReady = Boolean(activeEp) && (selectedOpt?.dataset.cdpReady === '1' || Boolean(epObj));
+    const totalPages = epObj ? (epObj.totalTabs ?? 0) : Number(selectedOpt?.dataset.totalTabs ?? 0);
     const filteredTabs = activeEp ? tabs.filter(t => t.endpoint === activeEp) : [];
 
     if (isCdpReady && filteredTabs.length > 0) {
@@ -75,7 +78,9 @@ function renderAgentBrowserTab(container, chData, browserCache, onDirty, onRefre
             const opt = document.createElement('option');
             opt.value = t.title;
             opt.dataset.url = t.url;
-            opt.textContent = t.title.length > 42 ? t.title.slice(0, 42) + '…' : t.title;
+            const tagPrefix = t.driverTag ? `[${t.driverTag}] ` : '';
+            const shortTitle = t.title.length > 36 ? t.title.slice(0, 36) + '…' : t.title;
+            opt.textContent = `${tagPrefix}${shortTitle}`;
             selTab.appendChild(opt);
         });
         const saved = filteredTabs.find(t =>
@@ -90,12 +95,12 @@ function renderAgentBrowserTab(container, chData, browserCache, onDirty, onRefre
             onDirty();
         }
         badge.textContent = '✅';
-        badge.title = 'Браузер активен, вкладка и DOM-элементы доступны';
+        badge.title = 'Драйвер активен, вкладка ИИ обнаружена';
     } else if (isCdpReady) {
         selTab.disabled = true;
-        selTab.innerHTML = `<option value="">Нет открытых вкладок ИИ</option>`;
+        selTab.innerHTML = `<option value="">Подходящие сервисы не найдены. Вкладок: ${totalPages}</option>`;
         badge.textContent = '🟠';
-        badge.title = 'Браузер запущен в особом режиме, но вкладка не найдена';
+        badge.title = 'Браузер запущен в особом режиме, но вкладки с известными драйверами ИИ не открыты';
     } else {
         selTab.disabled = true;
         selTab.innerHTML = `<option value="">Запустите браузер кнопкой 🚀</option>`;

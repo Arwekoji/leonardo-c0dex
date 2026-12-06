@@ -1,5 +1,6 @@
 package org.maven.network.agents.bridges.browser;
 
+import org.maven.config.section.Storage;
 import org.maven.network.Metrics;
 import org.maven.network.agents.bridges.Bridge;
 import org.maven.network.agents.format.Prompt;
@@ -10,6 +11,7 @@ import tools.jackson.databind.ObjectMapper;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.WebSocket;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -19,90 +21,63 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Мост управления внешней вкладкой браузера через WebSocket CDP (клонирование и очистка DOM)
+ * Мост управления внешней вкладкой браузера по спецификации драйвера (configs/drivers/agents/*.json)
  */
 public class BridgeBrowserTab implements Bridge {
     private final HttpClient httpClient = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
     private final ObjectMapper mapper;
+    private final Path modsRootDir;
     private final AtomicInteger cmdSeq = new AtomicInteger(1);
 
-    private static final String EXTRACT_DOM_JS = """
-            (() => {
-              const isActionNode = (el) => el && el.innerText && el.innerText.includes('[PLAYER ACTION]');
-
-              const findLastReplyContainer = () => {
-                const std = document.querySelectorAll('message-content, [data-message-author-role="assistant"], .ds-markdown, .prose');
-                if (std.length) return std[std.length - 1];
-
-                // Для Google AI Mode / универсальных страниц: ищем последний блок после последнего [PLAYER ACTION]
-                const allBlocks = Array.from(document.querySelectorAll('div, section, article'));
-                let lastPromptBlock = null;
-                for (const el of allBlocks) {
-                  if (isActionNode(el) && el.innerText.length < 4000) {
-                    lastPromptBlock = el;
-                  }
-                }
-                if (lastPromptBlock) {
-                  let sib = lastPromptBlock.nextElementSibling;
-                  while (sib && !(sib.innerText || '').trim()) sib = sib.nextElementSibling;
-                  if (sib && !isActionNode(sib)) return sib;
-                  if (lastPromptBlock.parentElement) return lastPromptBlock.parentElement;
-                }
-                return document.body;
-              };
-
-              const clone = findLastReplyContainer().cloneNode(true);
-              clone.querySelectorAll('button, svg, [role="button"], style, script, nav, header, footer, textarea, [contenteditable="true"]').forEach(n => n.remove());
-
-              const codeBlocks = [];
-              clone.querySelectorAll('pre').forEach(pre => {
-                const codeEl = pre.querySelector('code') || pre;
-                const rawCode = (codeEl.innerText || '').trim();
-                if (rawCode) codeBlocks.push('\\n```json\\n' + rawCode + '\\n```\\n');
-                pre.remove();
-              });
-
-              // Сохраняем структуру заголовков, абзацев и списков перед снятием текста
-              clone.querySelectorAll('h1, h2, h3, h4').forEach(h => {
-                const lvl = '#'.repeat(Number(h.tagName[1]) || 2);
-                h.textContent = '\\n\\n' + lvl + ' ' + h.textContent.trim() + '\\n';
-              });
-              clone.querySelectorAll('li').forEach(li => {
-                li.textContent = '\\n• ' + li.textContent.trim();
-              });
-              clone.querySelectorAll('p, blockquote, tr').forEach(p => {
-                p.appendChild(document.createTextNode('\\n\\n'));
-              });
-
-              const cleanText = (clone.innerText || '').trim();
-              return cleanText + (codeBlocks.length ? '\\n' + codeBlocks.join('\\n') : '');
-            })()
-            """;
+    private record MatchedTab(String wsUrl, String url, DriverRegistry.DriverSpec driver) {}
 
     public BridgeBrowserTab(ObjectMapper mapper) {
+        this(mapper, Storage.DEFAULT_DATA_MOD);
+    }
+
+    public BridgeBrowserTab(ObjectMapper mapper, Path modsRootDir) {
         this.mapper = mapper;
+        this.modsRootDir = modsRootDir;
     }
 
     @Override
     public boolean isReady(Map<String, Object> cfg) {
-        return findTargetWsUrl(cfg) != null;
+        return resolveTabAndDriver(cfg) != null;
     }
 
     @Override
     public Reply ask(Map<String, Object> cfg, Prompt prompt) {
         long startNs = System.nanoTime();
-        String wsUrl = findTargetWsUrl(cfg);
-        if (wsUrl == null) {
-            return Reply.failure("TAB_NOT_FOUND", "Вкладка браузера не найдена или порт CDP закрыт", 0);
+        MatchedTab target = resolveTabAndDriver(cfg);
+        if (target == null) {
+            return Reply.failure("TAB_NOT_FOUND", "Подходящая вкладка с активным драйвером не найдена", 0);
         }
 
+        DriverRegistry.DriverSpec drv = target.driver();
+        String wsUrl = target.wsUrl();
+
         try {
+            if (prompt.resetChat() && !drv.newChatButtonSelector().isBlank()) {
+                String resetJs = """
+                        (() => {
+                          const btn = document.querySelector(%s);
+                          if (btn) { btn.click(); return 'RESET'; }
+                          return 'NO_BTN';
+                        })()
+                        """.formatted(mapper.writeValueAsString(drv.newChatButtonSelector()));
+                if ("RESET".equals(evalCdp(wsUrl, resetJs))) {
+                    Thread.sleep(1200);
+                }
+            }
+
             String payloadText = prompt.buildMergedMessage();
             String escapedText = mapper.writeValueAsString(payloadText);
+            String escapedInputSel = mapper.writeValueAsString(drv.inputSelector());
+            String escapedSendSel = mapper.writeValueAsString(drv.sendButtonSelector());
 
             String injectJs = """
                     (() => {
-                      const el = document.querySelector('div[contenteditable="true"][role="textbox"], div[contenteditable="true"], textarea');
+                      const el = document.querySelector(%s);
                       if (!el) return 'NO_INPUT';
                       el.focus();
                       if (el.tagName === 'TEXTAREA') {
@@ -114,28 +89,30 @@ public class BridgeBrowserTab implements Bridge {
                         el.dispatchEvent(new InputEvent('input', { bubbles: true, data: %s }));
                       }
                       setTimeout(() => {
-                        const btn = document.querySelector('button[aria-label*="Send"], button[aria-label*="Отправить"], button[data-testid="send-button"]');
+                        const sendSel = %s;
+                        const btn = sendSel ? document.querySelector(sendSel) : null;
                         if (btn && !btn.disabled) btn.click();
                         else el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, bubbles: true }));
-                      }, 150);
+                      }, 180);
                       return 'SENT';
                     })()
-                    """.formatted(escapedText, escapedText, escapedText);
+                    """.formatted(escapedInputSel, escapedText, escapedText, escapedText, escapedSendSel);
 
-            String baselineDom = evalCdp(wsUrl, EXTRACT_DOM_JS);
+            String extractJs = buildExtractJs(drv);
+            String baselineDom = evalCdp(wsUrl, extractJs);
 
             String injectRes = evalCdp(wsUrl, injectJs);
             if ("NO_INPUT".equals(injectRes)) {
                 long ms = (System.nanoTime() - startNs) / 1_000_000L;
-                return Reply.failure("DOM_MISSING", "Поле ввода не найдено на странице вкладки", ms);
+                return Reply.failure("DOM_MISSING", "Поле ввода не найдено по селектору драйвера [" + drv.tag() + "]", ms);
             }
 
             String prevText = "";
             int stableTicks = 0;
             for (int i = 0; i < 90; i++) {
                 Thread.sleep(1000);
-                String fullDom = evalCdp(wsUrl, EXTRACT_DOM_JS);
-                String current = sliceNewReply(fullDom, baselineDom, payloadText);
+                String currentRaw = evalCdp(wsUrl, extractJs);
+                String current = cleanWithDriverRules(currentRaw, baselineDom, payloadText, drv);
 
                 if (!current.isBlank() && current.equals(prevText)) {
                     if (++stableTicks >= 2) {
@@ -151,7 +128,7 @@ public class BridgeBrowserTab implements Bridge {
 
             long ms = (System.nanoTime() - startNs) / 1_000_000L;
             return prevText.isBlank()
-                    ? Reply.failure("TIMEOUT", "Таймаут ожидания ответа от вкладки браузера", ms)
+                    ? Reply.failure("TIMEOUT", "Таймаут ожидания ответа от [" + drv.tag() + "]", ms)
                     : Reply.success(prevText, ms);
         } catch (Exception e) {
             long ms = (System.nanoTime() - startNs) / 1_000_000L;
@@ -159,34 +136,92 @@ public class BridgeBrowserTab implements Bridge {
         }
     }
 
-    private String sliceNewReply(String fullDom, String baselineDom, String sentPrompt) {
-        if (fullDom == null || fullDom.isBlank()) return "";
-        int promptPos = fullDom.lastIndexOf(sentPrompt.trim());
+    private String buildExtractJs(DriverRegistry.DriverSpec drv) throws Exception {
+        String containerSel = mapper.writeValueAsString(drv.replyContainerSelector());
+        return """
+                (() => {
+                  const sel = %s;
+                  let target = null;
+                  if (sel) {
+                    const list = document.querySelectorAll(sel);
+                    if (list.length) target = list[list.length - 1];
+                  }
+                  if (!target) target = document.body;
+
+                  const clone = target.cloneNode(true);
+                  clone.querySelectorAll('button, svg, [role="button"], style, script, nav, header, footer, textarea, [contenteditable="true"]').forEach(n => n.remove());
+
+                  const codeBlocks = [];
+                  clone.querySelectorAll('pre').forEach(pre => {
+                    const codeEl = pre.querySelector('code') || pre;
+                    const rawCode = (codeEl.innerText || '').trim();
+                    if (rawCode) codeBlocks.push('\\n```json\\n' + rawCode + '\\n```\\n');
+                    pre.remove();
+                  });
+
+                  clone.querySelectorAll('h1, h2, h3, h4').forEach(h => {
+                    const lvl = '#'.repeat(Number(h.tagName[1]) || 2);
+                    h.textContent = '\\n\\n' + lvl + ' ' + h.textContent.trim() + '\\n';
+                  });
+                  clone.querySelectorAll('li').forEach(li => {
+                    li.textContent = '\\n• ' + li.textContent.trim();
+                  });
+                  clone.querySelectorAll('p, blockquote, tr').forEach(p => {
+                    p.appendChild(document.createTextNode('\\n\\n'));
+                  });
+
+                  const cleanText = (clone.innerText || '').trim();
+                  return cleanText + (codeBlocks.length ? '\\n' + codeBlocks.join('\\n') : '');
+                })()
+                """.formatted(containerSel);
+    }
+
+    private String cleanWithDriverRules(String raw, String baseline, String sentPrompt, DriverRegistry.DriverSpec drv) {
+        if (raw == null || raw.isBlank()) return "";
+        if (baseline != null && raw.equals(baseline)) return "";
+
+        String text = raw;
+        int promptPos = text.lastIndexOf(sentPrompt.trim());
         if (promptPos >= 0) {
-            return fullDom.substring(promptPos + sentPrompt.trim().length()).trim();
+            text = text.substring(promptPos + sentPrompt.trim().length());
         }
-        if (baselineDom != null && !baselineDom.isBlank() && fullDom.equals(baselineDom)) {
-            return "";
+
+        for (String prefix : drv.stripPrefixes()) {
+            int pIdx = text.indexOf(prefix);
+            if (pIdx >= 0 && pIdx < 120) {
+                int lineEnd = text.indexOf('\n', pIdx);
+                text = lineEnd >= 0 ? text.substring(lineEnd + 1) : "";
+            }
         }
-        return fullDom.trim();
+        for (String suffix : drv.stripSuffixes()) {
+            int sIdx = text.indexOf(suffix);
+            if (sIdx >= 0) text = text.substring(0, sIdx);
+        }
+        return text.trim();
     }
 
     @SuppressWarnings("unchecked")
-    private String findTargetWsUrl(Map<String, Object> cfg) {
+    private MatchedTab resolveTabAndDriver(Map<String, Object> cfg) {
         String endpoint = cfg.get("endpoint") != null ? cfg.get("endpoint").toString() : "";
         String targetTitle = cfg.get("model") != null ? cfg.get("model").toString() : "";
         String targetUrl = cfg.get("targetUrlPattern") != null ? cfg.get("targetUrlPattern").toString() : "";
         String baseTargetUrl = targetUrl.split("\\?")[0];
 
-        Map<String, Object> disc = TabFinder.discover(endpoint, mapper);
+        Map<String, Object> disc = TabFinder.discover(endpoint, modsRootDir, mapper);
         List<Map<String, Object>> tabs = (List<Map<String, Object>>) disc.get("tabs");
         if (tabs == null || tabs.isEmpty()) return null;
 
         for (Map<String, Object> t : tabs) {
             String url = String.valueOf(t.get("url"));
             String title = String.valueOf(t.get("title"));
-            if (!targetTitle.isBlank() && title.contains(targetTitle)) return String.valueOf(t.get("wsUrl"));
-            if (!baseTargetUrl.isBlank() && url.startsWith(baseTargetUrl)) return String.valueOf(t.get("wsUrl"));
+            boolean match = (!targetTitle.isBlank() && title.contains(targetTitle))
+                    || (!baseTargetUrl.isBlank() && url.startsWith(baseTargetUrl));
+            if (match) {
+                DriverRegistry.DriverSpec drv = DriverRegistry.findForUrl(url, modsRootDir, mapper);
+                if (drv != null) {
+                    return new MatchedTab(String.valueOf(t.get("wsUrl")), url, drv);
+                }
+            }
         }
         return null;
     }

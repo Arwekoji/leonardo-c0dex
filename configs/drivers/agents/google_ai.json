@@ -1,0 +1,23 @@
+{
+  "id": "google_ai",
+  "tag": "GOOGLE",
+  "name": "Google AI Mode",
+  "urlPatterns": ["https://google.com", "google.ru/search", "https://google.com", "google.ru/aimode"],
+  "selectors": {
+    "input": "textarea[name='q'], div[contenteditable='true'], textarea",
+    "sendButton": "button[aria-label*='Отправить'], button[aria-label*='Send'], button[type='submit']",
+    "replyContainer": "div[data-subtree='aimc'], div[data-attrid='wa:/description']",
+    "newChatButton": "a[href*='udm=50']"
+  },
+  "stripPrefixes": [
+    "Ответ в режиме ИИ",
+    "AI Overview"
+  ],
+  "stripSuffixes": [
+    "Показать ещё",
+    "Перейти к предыдущему запросу",
+    "Задайте вопрос",
+    "Ask anything",
+    "Создать общедоступную ссылку"
+  ]
+}

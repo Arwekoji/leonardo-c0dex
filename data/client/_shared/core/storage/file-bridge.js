@@ -39,6 +39,9 @@ const FileBridge = (() => {
                         serverIp: (parsed.serverIp || defaults.serverIp).trim(),
                         serverPort: String(parsed.serverPort || defaults.serverPort).trim(),
                         encryption: typeof parsed.encryption === 'boolean' ? parsed.encryption : true,
+                        maxChatDomMessages: Number(parsed.maxChatDomMessages) || 20,
+                        browserLaunchAttempts: Number(parsed.browserLaunchAttempts) || 6,
+                        browserLaunchIntervalMs: Number(parsed.browserLaunchIntervalMs) || 1200,
                         devMode: Boolean(parsed.devMode)
                     };
                     // Обновляем кэш localStorage свежими данными с диска

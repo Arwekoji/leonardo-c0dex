@@ -31,8 +31,19 @@ public final class StyleRoutes {
                 ctx.status(403).result("{\"error\":\"LOCAL_ONLY\"}");
                 return;
             }
-            Path clientCfgPath = configManager.getSettings().storage().dirClientSettings();
-            ctx.result(Files.exists(clientCfgPath) ? Files.readString(clientCfgPath) : "{}");
+            var settings = configManager.getSettings();
+            Path clientCfgPath = settings.storage().dirClientSettings();
+            Map<String, Object> result = new LinkedHashMap<>();
+            if (Files.exists(clientCfgPath)) {
+                JsonNode existing = mapper.readTree(clientCfgPath.toFile());
+                if (existing.isObject()) {
+                    existing.properties().forEach(e -> result.put(e.getKey(), mapper.convertValue(e.getValue(), Object.class)));
+                }
+            }
+            result.put("maxChatDomMessages", settings.ui().maxChatDomMessages());
+            result.put("browserLaunchAttempts", settings.logic().browserLaunchAttempts());
+            result.put("browserLaunchIntervalMs", settings.logic().browserLaunchIntervalMs());
+            ctx.result(mapper.writeValueAsString(result));
         });
 
         routes.get("/api/themes", ctx -> {

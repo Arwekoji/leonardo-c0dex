@@ -45,7 +45,7 @@ public final class BridgeAgentsUi {
                 ctx.status(401).result("{\"error\":\"Unauthorized\"}");
                 return;
             }
-            var discovery = TabFinder.discover(ctx.queryParam("endpoint"), mapper);
+            var discovery = TabFinder.discover(ctx.queryParam("endpoint"), configManager.getSettings().storage().dirDataMod(), mapper);
             ctx.contentType("application/json; charset=UTF-8")
                     .result(mapper.writeValueAsString(discovery));
         });

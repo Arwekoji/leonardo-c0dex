@@ -1,0 +1,14 @@
+{
+  "id": "deepseek",
+  "tag": "DEEPSEEK",
+  "name": "DeepSeek Chat",
+  "urlPatterns": ["https://deepseek.com"],
+  "selectors": {
+    "input": "textarea",
+    "sendButton": "div[role='button'][aria-disabled='false']",
+    "replyContainer": ".ds-markdown",
+    "newChatButton": "div[class*='new-chat'], button[aria-label*='New chat']"
+  },
+  "stripPrefixes": [],
+  "stripSuffixes": []
+}

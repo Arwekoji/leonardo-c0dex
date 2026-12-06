@@ -10,7 +10,7 @@ package org.maven.config.section;
 public record Ui(WindowConfig window, String defaultTheme, int maxChatDomMessages) {
     // ======================== DEFAULT CONSTANTS ========================
     public static final String DEFAULT_THEME = "tl3-medieval";
-    public static final int DEFAULT_MAX_CHAT_DOM = 60;
+    public static final int DEFAULT_MAX_CHAT_DOM = 20;
     public static final int MIN_CHAT_DOM = 20;
     // ===================================================================
 

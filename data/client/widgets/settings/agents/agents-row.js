@@ -44,8 +44,23 @@ const AgentsRow = (() => {
             });
         } else if (proto === 'BROWSER_TAB') {
             const refresh = async () => { await AgentsStore.fetchBrowsers(); renderMode(paneEl, roleMeta, chData, onDirty); };
-            const launch = (browserId) => {
-                fetch('/api/browser-launch', { method: 'POST', headers: AgentsStore.authHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ browserId }) }).then(() => setTimeout(refresh, 1500)).catch(() => {});
+            const launch = async (browserId) => {
+                try {
+                    await fetch('/api/browser-launch', {
+                        method: 'POST',
+                        headers: AgentsStore.authHeaders({ 'Content-Type': 'application/json' }),
+                        body: JSON.stringify({ browserId })
+                    });
+                    const attempts = DataStore.state.netConfig.browserLaunchAttempts || 6;
+                    const intervalMs = DataStore.state.netConfig.browserLaunchIntervalMs || 1200;
+                    for (let attempt = 0; attempt < attempts; attempt++) {
+                        await new Promise(r => setTimeout(r, intervalMs));
+                        const cache = await AgentsStore.fetchBrowsers();
+                        renderMode(paneEl, roleMeta, chData, onDirty);
+                        const ready = (cache.browsers || []).some(b => b.id === browserId && b.cdpReady);
+                        if (ready) break;
+                    }
+                } catch (_) {}
             };
             renderAgentBrowserTab(box, chData, AgentsStore.getBrowsers(), onDirty, refresh, launch);
         } else if (proto === 'API') {

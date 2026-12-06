@@ -18,15 +18,16 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Обнаружение установленных/запущенных браузеров, запуск в режиме CDP и сканирование вкладок
+ * Обнаружение установленных/запущенных браузеров, запуск в режиме CDP и фильтрация вкладок по драйверам
  */
 public final class TabFinder {
     private static final List<Integer> DEFAULT_CDP_PORTS = List.of(9222, 9223, 9224, 9225);
     private static final Pattern DEBUG_PORT_PATTERN = Pattern.compile("--remote-debugging-port=(\\d+)");
+    private static final Duration CDP_PROBE_TIMEOUT = Duration.ofSeconds(2);
     private static final HttpClient CDP_CLIENT = HttpClient.newBuilder().connectTimeout(Duration.ofMillis(350)).build();
 
     private record BrowserDef(String id, String name, String exe, List<String> paths) {}
-    private record PortProbeResult(int port, String endpoint, String browser, List<Map<String, Object>> tabs) {}
+    private record PortProbeResult(int port, String endpoint, String browser, int totalPages, List<Map<String, Object>> matchedTabs) {}
 
     private static final List<BrowserDef> KNOWN_BROWSERS = List.of(
             new BrowserDef("firefox", "Mozilla Firefox", "firefox.exe", List.of(
@@ -48,7 +49,7 @@ public final class TabFinder {
 
     private TabFinder() {}
 
-    public static Map<String, Object> discover(String customEndpoint, ObjectMapper mapper) {
+    public static Map<String, Object> discover(String customEndpoint, Path modsRootDir, ObjectMapper mapper) {
         Set<Integer> portsToScan = new LinkedHashSet<>(DEFAULT_CDP_PORTS);
         if (customEndpoint != null && !customEndpoint.isBlank()) {
             try {
@@ -57,32 +58,36 @@ public final class TabFinder {
             } catch (Exception ignored) {}
         }
 
+        List<DriverRegistry.DriverSpec> drivers = DriverRegistry.loadAll(modsRootDir, mapper);
         Map<String, Map<String, Object>> browsers = collectInstalledAndRunning(portsToScan);
         List<Map<String, Object>> activeEndpoints = new ArrayList<>();
-        List<Map<String, Object>> openTabs = new ArrayList<>();
+        List<Map<String, Object>> matchedTabs = new ArrayList<>();
 
         try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
             var futures = portsToScan.stream()
-                    .map(p -> CompletableFuture.supplyAsync(() -> probeSinglePort(p, mapper), executor))
+                    .map(p -> CompletableFuture.supplyAsync(() -> probeSinglePort(p, drivers, mapper), executor))
                     .toList();
 
             for (var f : futures) {
                 PortProbeResult res = f.join();
                 if (res != null) {
-                    activeEndpoints.add(Map.of("endpoint", res.endpoint(), "port", res.port(), "browser", res.browser()));
-                    markBrowserReady(browsers, res.browser(), res.port());
-                    openTabs.addAll(res.tabs());
+                    activeEndpoints.add(Map.of(
+                            "endpoint", res.endpoint(),
+                            "port", res.port(),
+                            "browser", res.browser(),
+                            "totalTabs", res.totalPages()
+                    ));
+                    markBrowserReady(browsers, res.browser(), res.port(), res.totalPages());
+                    matchedTabs.addAll(res.matchedTabs());
                 }
             }
         }
-
-        WriterConsole.printLog("[CDP] Найдено портов: " + activeEndpoints.size() + ", вкладок: " + openTabs.size());
 
         return Map.of(
                 "cdpAvailable", !activeEndpoints.isEmpty(),
                 "browsers", new ArrayList<>(browsers.values()),
                 "endpoints", activeEndpoints,
-                "tabs", openTabs
+                "tabs", matchedTabs
         );
     }
 
@@ -131,6 +136,7 @@ public final class TabFinder {
                 entry.put("name", def.name());
                 entry.put("cdpPort", null);
                 entry.put("cdpReady", false);
+                entry.put("totalTabs", 0);
                 map.put(def.id(), entry);
             }
         }
@@ -151,6 +157,7 @@ public final class TabFinder {
                 entry.put("name", def.name());
                 entry.putIfAbsent("cdpPort", port);
                 entry.putIfAbsent("cdpReady", false);
+                entry.putIfAbsent("totalTabs", 0);
                 if (port != null) entry.put("cdpPort", port);
                 return entry;
             });
@@ -158,23 +165,23 @@ public final class TabFinder {
         return map;
     }
 
-    private static PortProbeResult probeSinglePort(int port, ObjectMapper mapper) {
+    private static PortProbeResult probeSinglePort(int port, List<DriverRegistry.DriverSpec> drivers, ObjectMapper mapper) {
         String baseUrl = "http://127.0.0.1:" + port;
         try {
             HttpResponse<String> verResp = CDP_CLIENT.send(
-                    HttpRequest.newBuilder(URI.create(baseUrl + "/json/version")).timeout(Duration.ofSeconds(2)).GET().build(),
+                    HttpRequest.newBuilder(URI.create(baseUrl + "/json/version")).timeout(CDP_PROBE_TIMEOUT).GET().build(),
                     HttpResponse.BodyHandlers.ofString());
             if (verResp.statusCode() != 200) return null;
 
             String version = mapper.readTree(verResp.body()).path("Browser").asString("Chromium");
-            List<Map<String, Object>> tabs = new ArrayList<>();
+            int totalPages = 0;
+            List<Map<String, Object>> matchedTabs = new ArrayList<>();
 
             HttpResponse<String> listResp = CDP_CLIENT.send(
-                    HttpRequest.newBuilder(URI.create(baseUrl + "/json/list")).timeout(Duration.ofSeconds(2)).GET().build(),
+                    HttpRequest.newBuilder(URI.create(baseUrl + "/json/list")).timeout(CDP_PROBE_TIMEOUT).GET().build(),
                     HttpResponse.BodyHandlers.ofString());
-            if (listResp.statusCode() != 200) {
-                org.maven.util.design.writer.WriterConsole.printLog("[CDP] /json/list HTTP " + listResp.statusCode() + ": " + listResp.body());
-            } else {
+
+            if (listResp.statusCode() == 200) {
                 JsonNode arr = mapper.readTree(listResp.body());
                 if (arr.isArray()) {
                     for (JsonNode t : arr) {
@@ -183,18 +190,32 @@ public final class TabFinder {
                         String wsUrl = t.path("webSocketDebuggerUrl").asString("");
                         if (!"page".equals(t.path("type").asString("")) || id.isBlank()) continue;
                         if (url.startsWith("chrome://") || url.startsWith("edge://") || url.startsWith("about:")) continue;
+
+                        totalPages++;
+                        DriverRegistry.DriverSpec matchedDriver = drivers.stream()
+                                .filter(d -> d.matchesUrl(url))
+                                .findFirst().orElse(null);
+                        if (matchedDriver == null) continue;
+
                         if (wsUrl.isBlank()) {
                             wsUrl = "ws://127.0.0.1:" + port + "/devtools/page/" + id;
                         }
                         String title = t.path("title").asString("");
-                        tabs.add(Map.of("id", id, "endpoint", baseUrl,
-                                "title", title.isBlank() ? url : title, "url", url, "wsUrl", wsUrl));
+                        matchedTabs.add(Map.of(
+                                "id", id,
+                                "endpoint", baseUrl,
+                                "title", title.isBlank() ? url : title,
+                                "url", url,
+                                "wsUrl", wsUrl,
+                                "driverId", matchedDriver.id(),
+                                "driverTag", matchedDriver.tag()
+                        ));
                     }
                 }
             }
-            return new PortProbeResult(port, baseUrl, version, tabs);
+            return new PortProbeResult(port, baseUrl, version, totalPages, matchedTabs);
         } catch (Exception e) {
-            org.maven.util.design.writer.WriterConsole.printLog("[CDP] Ошибка опроса порта " + port + ": " + e);
+            WriterConsole.printLog("[CDP] Ошибка опроса порта " + port + ": " + e.getMessage());
             return null;
         }
     }
@@ -205,7 +226,7 @@ public final class TabFinder {
         return m.find() ? Integer.parseInt(m.group(1)) : null;
     }
 
-    private static void markBrowserReady(Map<String, Map<String, Object>> browsers, String version, int port) {
+    private static void markBrowserReady(Map<String, Map<String, Object>> browsers, String version, int port, int totalPages) {
         String lower = version.toLowerCase();
         String id = lower.contains("firefox") ? "firefox"
                 : lower.contains("edg") ? "edge"
@@ -216,6 +237,7 @@ public final class TabFinder {
         if (entry != null) {
             entry.put("cdpReady", true);
             entry.put("cdpPort", port);
+            entry.put("totalTabs", totalPages);
         }
     }
 }

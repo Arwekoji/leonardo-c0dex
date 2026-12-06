@@ -7,9 +7,12 @@
       "enableDevMode" : true
     },
     "defaultTheme" : "tl3-medieval",
-    "maxChatDomMessages" : 60
+    "maxChatDomMessages" : 20
   },
-  "logic" : { },
+  "logic" : {
+    "browserLaunchAttempts" : 6,
+    "browserLaunchIntervalMs" : 1200
+  },
   "network" : {
     "serverPort" : 8080,
     "maxTrustedDevices" : 256,
