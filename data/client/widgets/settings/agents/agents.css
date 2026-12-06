@@ -1,0 +1,128 @@
+/* ================= КАРКАС КОМАНДЫ ИИ-АГЕНТОВ ================= */
+.agents-rows-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.agent-role-row {
+    background: var(--bg-panel);
+    border: var(--border-heavy);
+    border-radius: var(--radius-panel);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+.agent-role-banner {
+    background: var(--bg-panel-alt);
+    border-bottom: 1px solid var(--border-ink);
+    padding: 5px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-serif);
+    font-size: 12px;
+    font-weight: bold;
+    letter-spacing: 0.4px;
+}
+
+.agent-banner-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.agent-role-badge {
+    font-family: var(--font-ui);
+    font-size: 11px;
+    font-weight: normal;
+    color: var(--ink-muted);
+}
+
+.banner-parallel-toggle {
+    padding: 0;
+    font-family: var(--font-ui);
+    font-size: 10.5px;
+    font-weight: normal;
+    color: var(--ink-muted);
+}
+
+.agent-role-row[data-role="narrator"] .agent-role-banner { border-left: 4px solid var(--col-leo); }
+.agent-role-row[data-role="mechanic"] .agent-role-banner { border-left: 4px solid var(--col-don); }
+.agent-role-row[data-role="director"] .agent-role-banner { border-left: 4px solid var(--col-mike); }
+.agent-role-row[data-role="critic"]   .agent-role-banner { border-left: 4px solid var(--col-raph); }
+
+.agent-row-grid {
+    display: grid;
+    grid-template-columns: 96px 1fr 1fr 96px;
+    align-items: stretch;
+}
+
+.agent-avatar-slot {
+    background: var(--bg-panel-alt);
+    padding: 8px 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+    position: relative;
+    transition: background 0.15s;
+}
+
+.agent-avatar-slot.left-slot  { border-right: 1px solid var(--border-ink); }
+.agent-avatar-slot.right-slot { border-left: 1px solid var(--border-ink); }
+.agent-avatar-slot:hover      { background: var(--bg-panel); }
+
+.agent-avatar-frame {
+    width: 52px;
+    height: 52px;
+    border: 2px solid var(--border-ink);
+    border-radius: 4px;
+    background: var(--bg-panel);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    position: relative;
+    overflow: hidden;
+}
+
+.agent-avatar-img { width: 100%; height: 100%; object-fit: cover; }
+
+.agent-edit-hint {
+    position: absolute;
+    inset: 0;
+    background: rgba(20, 16, 12, 0.72);
+    color: #fff;
+    font-size: 11px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity 0.15s;
+}
+
+.agent-avatar-slot:hover .agent-edit-hint { opacity: 1; }
+
+.agent-persona-name {
+    font-size: 11px;
+    font-weight: bold;
+    text-align: center;
+    color: var(--ink-main);
+    max-width: 84px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.agent-slot-tag {
+    font-size: 9.5px;
+    font-family: var(--font-mono);
+    color: var(--ink-muted);
+    text-transform: uppercase;
+}

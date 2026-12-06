@@ -1,0 +1,28 @@
+<div class="panel-tabs" data-panel="left">
+  <button class="tab-btn active" data-tab="left-status">Статус</button>
+  <button class="tab-btn" data-tab="left-skills">Навыки</button>
+  <button class="tab-btn" data-tab="left-gear">Снаряжение</button>
+</div>
+<div class="panel-body">
+  <div class="tab-pane active" id="left-status">
+    <div class="sec-title"><span>Анатомия и Атрибуты</span><span>GURPS</span></div>
+    <div class="paperdoll-box" id="paperdollContainer"><div class="empty-placeholder">Нет активного персонажа</div></div>
+    <div class="stats-grid" id="statsGrid">
+      <div class="stat-cell"><div class="stat-lbl">ST</div><div class="stat-val">—</div></div>
+      <div class="stat-cell"><div class="stat-lbl">DX</div><div class="stat-val">—</div></div>
+      <div class="stat-cell"><div class="stat-lbl">IQ</div><div class="stat-val">—</div></div>
+      <div class="stat-cell"><div class="stat-lbl">HT</div><div class="stat-val">—</div></div>
+    </div>
+    <div class="bars-box" id="barsContainer"></div>
+    <div class="sec-title"><span>Активные Модификаторы</span></div>
+    <div class="tag-list" id="modifiersList"></div>
+  </div>
+  <div class="tab-pane" id="left-skills">
+    <div class="sec-title"><span>Умения и Черты</span></div>
+    <div class="list-stack" id="skillsList"><div class="empty-placeholder">Список навыков пуст</div></div>
+  </div>
+  <div class="tab-pane" id="left-gear">
+    <div class="sec-title"><span>Инвентарь и Защита (DR)</span></div>
+    <div class="list-stack" id="gearList"><div class="empty-placeholder">Снаряжение не загружено</div></div>
+  </div>
+</div>

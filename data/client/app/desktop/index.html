@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Кодекс Леонардо — GURPS AI Orchestrator</title>
+  <link id="themeStylesheet" rel="stylesheet" href="/_shared/themes/tl03-medieval/palette.css">
+  <link rel="stylesheet" href="/_shared/styles/base.css">
+  <link rel="stylesheet" href="/pages/left/character-sheet/character.css">
+  <link rel="stylesheet" href="/pages/right/dice-tray/dice-tray.css">
+  <link rel="stylesheet" href="/pages/central/chat/chat.css">
+  <link rel="stylesheet" href="/pages/shifter/search/dock.css">
+  <link rel="stylesheet" href="/app/desktop/desktop.css">
+  <link rel="stylesheet" href="/pages/central/settings/settings.css">
+  <link rel="stylesheet" href="/widgets/settings/agents/agents.css">
+  <link rel="stylesheet" href="/widgets/settings/agents/modes/modes.css">
+  <link rel="stylesheet" href="/widgets/settings/agents/modals/modals.css">
+  <link rel="icon" href="/_shared/assets/app-icon.ico">
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="hanko-seal" id="hankoSeal" title="Печать Наставника">師</div>
+    <div>
+      <div class="brand-title" id="appTitle">CODEX LE0NARDO</div>
+      <div class="brand-sub" id="worldClock">Ожидание синхронизации...</div>
+    </div>
+  </div>
+
+  <nav class="center-crown" aria-label="Режимы полотна">
+    <button class="crown-btn" data-overlay="campaigns" title="Кампании и сохранения">🗂</button>
+    <button class="crown-btn" data-overlay="codex" title="Кодекс и архив мира">📚</button>
+    <button class="crown-btn crown-center" data-overlay="settings" title="Настройки оркестратора и агентов">⚙️</button>
+    <button class="crown-btn" data-overlay="tactics" title="Тактическая карта боя">⚔️</button>
+    <button class="crown-btn" data-overlay="worldmap" title="Карта региона и мира">🌍</button>
+  </nav>
+
+  <div class="top-controls">
+    <div class="pacing-group" title="Режиссёрский пульт темпа">
+      <button class="pacing-btn active" data-mode="FREE_ROAM">Кадр</button>
+      <button class="pacing-btn" data-mode="MONTAGE">Монтаж</button>
+      <button class="pacing-btn" data-mode="COMBAT_ROUND">Бой (1с)</button>
+    </div>
+    <button class="pill-btn" id="btnWorldPulse" title="Пульс мира">⚡ Искра</button>
+  </div>
+</header>
+
+<div class="workspace-wrap" id="workspaceWrap">
+  <main>
+    <aside class="side-col" id="leftPanel"></aside>
+
+    <section class="center-col" id="centerCol">
+      <div id="chatMount" style="display:contents;"></div>
+
+      <div class="canvas-overlay" id="canvasOverlay">
+        <div class="overlay-header">
+          <span id="overlayTitle">Режим</span>
+          <span class="overlay-hint">Нажмите активную иконку или Esc для возврата в чат</span>
+        </div>
+        <div class="overlay-content" id="overlayContent"></div>
+      </div>
+
+      <div class="agent-drawer" id="agentDrawer"></div>
+    </section>
+
+    <aside class="side-col right-col" id="rightPanel"></aside>
+  </main>
+
+  <div class="side-dock-wrap" id="sideDockWrap"></div>
+</div>
+
+<script src="/_shared/core/network/crypto.js"></script>
+<script src="/_shared/core/storage/file-bridge.js"></script>
+<script src="/_shared/core/storage/data-store.js"></script>
+<script src="/_shared/core/systems/theme-loader.js"></script>
+<script src="/_shared/core/network/network.js"></script>
+<script src="/_shared/core/systems/buttons.js"></script>
+
+<script src="/pages/right/dice-tray/dice-tray.js"></script>
+<script src="/widgets/settings/graphics/graphics.js"></script>
+<script src="/widgets/settings/host/host.js"></script>
+
+</script>
+<script src="/widgets/settings/agents/modals/modal-identity.js"></script>
+<script src="/widgets/settings/agents/modals/modal-prompt.js"></script>
+<script src="/widgets/settings/agents/modals/modal-api.js"></script>
+<script src="/widgets/settings/agents/modes/mode-hidden.js"></script>
+<script src="/widgets/settings/agents/modes/mode-browser.js"></script>
+<script src="/widgets/settings/agents/modes/mode-api.js"></script>
+<script src="/widgets/settings/agents/modes/mode-local.js"></script>
+<script src="/widgets/settings/agents/agents-store.js"></script>
+<script src="/widgets/settings/agents/agents-row.js"></script>
+<script src="/widgets/settings/agents/agents.js"></script>
+
+<script src="/app/desktop/desktop.js"></script>
+</body>
+</html>

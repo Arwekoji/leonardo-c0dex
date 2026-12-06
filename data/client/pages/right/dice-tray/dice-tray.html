@@ -1,0 +1,45 @@
+<div class="panel-tabs" id="rightTopTabs" data-panel="right">
+  <button class="tab-btn active" data-tab="right-scene">Сцена</button>
+  <button class="tab-btn" data-tab="right-chronicle">Хроника</button>
+  <button class="tab-btn" data-tab="right-inspector">Сектор</button>
+</div>
+<div class="panel-body" id="rightMainBody">
+  <div class="tab-pane active" id="right-scene">
+    <div class="sec-title"><span>Участники и Лимбика</span></div>
+    <div class="list-stack" id="sceneNpcList"><div class="empty-placeholder">В сцене никого нет</div></div>
+  </div>
+  <div class="tab-pane" id="right-chronicle">
+    <div class="sec-title"><span>Квесты и Сводка</span></div>
+    <div class="list-stack" id="chronicleSummary"><div class="empty-placeholder">Записей пока нет</div></div>
+  </div>
+  <div class="tab-pane" id="right-inspector">
+    <div class="sec-title"><span>Параметры Сектора</span></div>
+    <div class="list-stack" id="sectorInspector"><div class="empty-placeholder">Нет данных о локации</div></div>
+  </div>
+</div>
+
+<div class="dice-tray-body" id="diceTrayBody" style="display:none;">
+  <div class="sec-title"><span>Лоток дайсов (Полу-ГМ)</span><span id="trayPendingLabel">Ожидает: 0</span></div>
+  <div class="tray-section">
+    <div class="tray-sub">Запросы агентов:</div>
+    <div class="list-stack" id="trayRequestsList"><div class="empty-placeholder">Запросов нет</div></div>
+  </div>
+  <div class="tray-section">
+    <div class="tray-sub">Свободный бросок:</div>
+    <input type="text" class="mini-input" id="customRollGoal" placeholder="Обязательная цель броска...">
+    <div class="roll-controls">
+      <input type="text" class="mini-input formula-input" id="customRollFormula" value="3d6" title="Формула">
+      <button class="pill-btn" id="btnAddRoll">🎲 Бросить</button>
+    </div>
+  </div>
+  <div class="tray-section flex-grow">
+    <div class="tray-sub">Накоплено перед ходом:</div>
+    <div class="list-stack" id="trayAccumulatedList"></div>
+  </div>
+  <button class="send-btn full-width" id="btnCommitRolls">✔ Передать броски в ход</button>
+</div>
+
+<button class="tray-drawer-tab" id="btnToggleDiceTray">
+  <span>🎲 Лоток дайсов</span>
+  <span class="tray-alert-dot" id="trayAlertBadge">0</span>
+</button>

@@ -1,0 +1,97 @@
+<div style="display:flex;justify-content:center;margin-bottom:10px;">
+    <button type="button" class="send-btn net-save-btn" id="btnSaveAgents" disabled>✔ Сохранить конфигурацию агентов</button>
+</div>
+
+<div class="agents-rows-stack" id="agentsRowsMount"></div>
+
+<template id="tpl-agent-role-row">
+    <div class="agent-role-row" data-role="">
+        <div class="agent-role-banner">
+            <div class="agent-banner-left">
+                <span class="agent-role-title">Роль</span>
+                <span class="agent-role-badge">Описание роли</span>
+            </div>
+            <label class="toggle-row banner-parallel-toggle" title="Разрешить параллельный запуск этого агента">
+                <input type="checkbox" class="toggle-input inp-parallel">
+                <span class="toggle-pill"></span>
+                <span>Параллельно</span>
+            </label>
+        </div>
+
+        <div class="agent-row-grid">
+            <!-- Левый край: Аватар Основного агента -->
+            <div class="agent-avatar-slot left-slot" data-channel="primary" title="Нажмите, чтобы изменить имя, аватар и цвет">
+                <div class="agent-avatar-frame">
+                    <img class="agent-avatar-img" src="" alt="" style="display:none;">
+                    <span class="agent-avatar-icon">🎭</span>
+                    <span class="agent-edit-hint">✎ Изм.</span>
+                </div>
+                <div class="agent-persona-name">По умолчанию</div>
+                <div class="agent-slot-tag">Основной</div>
+            </div>
+
+            <!-- Левая половина: Основной канал -->
+            <div class="agent-channel-pane primary-pane" data-channel="primary">
+                <div class="channel-top-bar">
+                    <span class="channel-title">Основной канал</span>
+                    <select class="mini-input protocol-select">
+                        <option value="HIDDEN_TAB">Скрытая вкладка</option>
+                        <option value="BROWSER_TAB">Внешний браузер</option>
+                        <option value="API">API</option>
+                        <option value="LOCAL_APP">Локальная модель</option>
+                    </select>
+                </div>
+
+                <div class="mode-container"></div>
+
+                <div class="channel-footer-row">
+                    <div class="cooldown-inline" title="Задержка после получения ответа">
+                        <span>⏱</span>
+                        <input type="range" class="inp-cooldown" min="0" max="60" value="5">
+                        <span class="lbl-cooldown">5с</span>
+                    </div>
+                    <button type="button" class="pill-btn btn-edit-prompt">📜 Промпт</button>
+                </div>
+            </div>
+
+            <!-- Правая половина: Дублёр -->
+            <div class="agent-channel-pane fallback-pane" data-channel="fallback">
+                <div class="channel-top-bar">
+                    <label class="toggle-row" style="padding:0;">
+                        <input type="checkbox" class="toggle-input inp-enabled">
+                        <span class="toggle-pill"></span>
+                        <span class="channel-title">Дублёр (Сбой)</span>
+                    </label>
+                    <select class="mini-input protocol-select">
+                        <option value="HIDDEN_TAB">Скрытая вкладка</option>
+                        <option value="BROWSER_TAB">Внешний браузер</option>
+                        <option value="API">API</option>
+                        <option value="LOCAL_APP">Локальная модель</option>
+                    </select>
+                </div>
+
+                <div class="mode-container"></div>
+
+                <div class="channel-footer-row">
+                    <div class="cooldown-inline" title="Задержка после получения ответа">
+                        <span>⏱</span>
+                        <input type="range" class="inp-cooldown" min="0" max="60" value="5">
+                        <span class="lbl-cooldown">5с</span>
+                    </div>
+                    <button type="button" class="pill-btn btn-edit-prompt">📜 Промпт</button>
+                </div>
+            </div>
+
+            <!-- Правый край: Аватар Дублёра -->
+            <div class="agent-avatar-slot right-slot" data-channel="fallback" title="Нажмите, чтобы изменить имя, аватар и цвет">
+                <div class="agent-avatar-frame">
+                    <img class="agent-avatar-img" src="" alt="" style="display:none;">
+                    <span class="agent-avatar-icon">🛡️</span>
+                    <span class="agent-edit-hint">✎ Изм.</span>
+                </div>
+                <div class="agent-persona-name">По умолчанию</div>
+                <div class="agent-slot-tag">Дублёр</div>
+            </div>
+        </div>
+    </div>
+</template>

@@ -1,0 +1,107 @@
+/* ================= ОБЩИЙ ВИДЖЕТ: ЛОТОК ДАЙСОВ (DESKTOP & MOBILE) ================= */
+.dice-tray-body {
+    flex: 1;
+    padding: 12px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background: var(--bg-panel);
+}
+
+.tray-section {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.tray-section.flex-grow {
+    flex: 1;
+    min-height: 80px;
+}
+
+.tray-sub {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ink-muted);
+}
+
+.roll-controls {
+    display: flex;
+    gap: 6px;
+}
+
+.formula-input {
+    width: 72px;
+    text-align: center;
+    font-family: var(--font-mono);
+    font-weight: bold;
+}
+
+.tray-drawer-tab {
+    height: 36px;
+    background: var(--bg-panel-alt);
+    border: none;
+    border-top: var(--border-heavy);
+    padding: 0 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: bold;
+    color: var(--ink-main);
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.15s;
+}
+
+.tray-drawer-tab:hover {
+    filter: brightness(0.96);
+}
+
+.tray-drawer-tab.active,
+.tray-drawer-tab.open {
+    background: var(--col-don);
+    color: #fff;
+}
+
+.tray-drawer-tab.pending {
+    border-top: 3px solid var(--col-raph);
+}
+
+.tray-alert-dot {
+    padding: 1px 7px;
+    border-radius: 10px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border-ink);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--ink-main);
+}
+
+.tray-drawer-tab.pending .tray-alert-dot {
+    background: var(--col-raph);
+    color: #fff;
+    border-color: var(--col-raph);
+}
+
+.tray-chip {
+    height: 100%;
+    padding: 0 10px;
+    background: var(--bg-panel-alt);
+    border: var(--border-heavy);
+    border-radius: var(--radius-panel);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: bold;
+    color: var(--ink-main);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.tray-chip.has-items {
+    border-color: var(--col-don);
+    color: var(--col-don);
+}

@@ -1,0 +1,29 @@
+{
+  "ui" : {
+    "window" : {
+      "title" : "Leonardo Codex",
+      "width" : 800,
+      "height" : 600,
+      "enableDevMode" : true
+    },
+    "defaultTheme" : "tl3-medieval",
+    "maxChatDomMessages" : 60
+  },
+  "logic" : { },
+  "network" : {
+    "serverPort" : 8080,
+    "maxTrustedDevices" : 256,
+    "maxMessagesPerSecond" : 20,
+    "maxTimeoutMinutes" : 60,
+    "encryptionEnabled" : true
+  },
+  "storage" : {
+    "dirDataDef" : "file:///C:/Users/twi/IdeaProjects/Leonardo_C0dex/data/",
+    "dirDataMod" : "file:///C:/Users/twi/IdeaProjects/Leonardo_C0dex/mods/",
+    "dirLogSystem" : "file:///C:/Users/twi/IdeaProjects/Leonardo_C0dex/logs/system.log",
+    "dirLogError" : "file:///C:/Users/twi/IdeaProjects/Leonardo_C0dex/logs/errors.log",
+    "dirIpMirrors" : "file:///C:/Users/twi/IdeaProjects/Leonardo_C0dex/configs/ipmirrors.json",
+    "dirClientSettings" : "file:///C:/Users/twi/IdeaProjects/Leonardo_C0dex/configs/client_settings.json",
+    "dirAgents" : "file:///C:/Users/twi/IdeaProjects/Leonardo_C0dex/configs/agents.json"
+  }
+}

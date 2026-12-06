@@ -1,0 +1,23 @@
+:root {
+    --bg-canvas: #e9dec8;
+    --bg-panel: #f4ebd9;
+    --bg-panel-alt: #ebe0ca;
+    --bg-drawer: #e3d5ba;
+    --ink-main: #2b2118;
+    --ink-muted: #6b5846;
+    --border-ink: #5c4632;
+    --border-heavy: 1px solid #5c4632;
+    --shadow-panel: 0 2px 8px rgba(43, 33, 24, 0.12);
+    --radius-panel: 4px;
+    --font-serif: "Georgia", "Times New Roman", serif;
+    --font-mono: "Consolas", "Courier New", monospace;
+    --font-ui: "Segoe UI", system-ui, sans-serif;
+
+    /* Agent Pigments */
+    --col-leo: #2b547e;     /* Рассказчик — Лазурит */
+    --col-don: #6a4c93;     /* Механик — Аметист */
+    --col-raph: #a63a3a;    /* Критик — Сангина */
+    --col-mike: #c87d32;    /* Режиссёр NPC — Охра */
+    --col-sensei: #5c2c35;  /* Ядро — Слива / Бордо */
+    --active-band: var(--col-leo);
+}

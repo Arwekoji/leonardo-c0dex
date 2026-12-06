@@ -1,0 +1,113 @@
+/* ================= ПАНЕЛИ КАНАЛОВ И 4 РЕЖИМА ПОДКЛЮЧЕНИЯ ================= */
+.agent-channel-pane {
+    padding: 9px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.agent-channel-pane.primary-pane { border-right: 1px dashed var(--border-ink); }
+
+.agent-channel-pane.disabled-pane > *:not(.channel-top-bar) {
+    opacity: 0.42;
+    pointer-events: none;
+}
+
+.channel-top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+}
+
+.channel-title {
+    font-size: 11px;
+    font-weight: bold;
+    color: var(--ink-muted);
+    text-transform: uppercase;
+}
+
+.protocol-select {
+    width: 148px;
+    padding: 3px 6px;
+}
+
+.mode-container {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.mode-inline-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 5px;
+}
+
+.mode-triple-row {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    align-items: center;
+    gap: 5px;
+}
+
+.channel-fields-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+}
+
+.proto-status-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 26px;
+    height: 26px;
+    padding: 0 5px;
+    border: 1px solid var(--border-ink);
+    border-radius: 4px;
+    background: var(--bg-panel-alt);
+    font-size: 12px;
+    cursor: help;
+    user-select: none;
+}
+
+.reset-chat-inline {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 10.5px;
+    color: var(--ink-muted);
+}
+
+.reset-chat-inline .inp-reset-count {
+    width: 52px;
+    padding: 2px 5px;
+    text-align: center;
+    font-family: var(--font-mono);
+}
+
+.channel-footer-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: auto;
+}
+
+.cooldown-inline {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 10.5px;
+    color: var(--ink-muted);
+    font-family: var(--font-mono);
+}
+
+.cooldown-inline input[type="range"] { width: 68px; cursor: pointer; }
+
+.btn-edit-prompt.has-prompt {
+    border-color: var(--col-leo);
+    font-weight: bold;
+}

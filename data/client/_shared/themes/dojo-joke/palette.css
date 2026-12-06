@@ -1,0 +1,23 @@
+:root {
+  --bg-canvas: #dcd3be;
+  --bg-panel: #f6f1e3;
+  --bg-panel-alt: #ece4d0;
+  --bg-drawer: #e5dcc5;
+  --ink-main: #181818;
+  --ink-muted: #4a453c;
+  --border-ink: #181818;
+  --border-heavy: 2.5px solid #181818;
+  --shadow-panel: 4px 4px 0px #181818;
+  --radius-panel: 2px;
+  --font-serif: "Segoe UI", "Trebuchet MS", sans-serif;
+  --font-mono: "Consolas", "Courier New", monospace;
+  --font-ui: "Segoe UI", system-ui, sans-serif;
+
+  /* Agent Pigments */
+  --col-leo: #1e6fd9;
+  --col-don: #7b3fe4;
+  --col-raph: #d62828;
+  --col-mike: #f77f00;
+  --col-sensei: #6b1d2f;
+  --active-band: var(--col-leo);
+}

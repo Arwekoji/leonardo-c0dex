@@ -1,0 +1,20 @@
+<div class="chat-area" id="chatStream"></div>
+
+<div class="status-band" id="statusBand">
+  <div class="band-counters">
+    <span id="drawerArrow">▲ Лог агентов</span>
+    <span class="badge-dot" id="badgeMech">Механик: 0</span>
+    <span class="badge-dot" id="badgeDir">Режиссёр: 0</span>
+    <span class="badge-dot" id="badgeCrit">Критик: 0</span>
+  </div>
+  <div class="net-status-wrap">
+    <span class="net-dot offline" id="netStatusDot"></span>
+    <span id="pipelineState">DISCONNECTED • Ожидание сети</span>
+  </div>
+</div>
+
+<div class="input-area">
+  <button class="tray-chip" id="inputTrayChip" title="Открыть лоток дайсов">🎲 <span id="trayChipCount">0</span></button>
+  <input type="text" class="text-input" id="userInput" placeholder="Опишите действие персонажа...">
+  <button class="send-btn" id="sendBtn">Ход</button>
+</div>

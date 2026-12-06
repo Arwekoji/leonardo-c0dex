@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Кодекс Леонардо — GURPS AI Orchestrator</title>
+  <link id="themeStylesheet" rel="stylesheet" href="../../_shared/themes/tl03-medieval/palette.css">
+  <link rel="stylesheet" href="../../_shared/styles/base.css">
+  <link rel="stylesheet" href="../../pages/left/character-sheet/character.css">
+  <link rel="stylesheet" href="../../pages/right/dice-tray/dice-tray.css">
+  <link rel="stylesheet" href="desktop.css">
+  <link rel="stylesheet" href="../../pages/central/settings/settings.css">
+  <link rel="stylesheet" href="../../_shared/elements/settings-agents.css">
+  <link rel="icon" href="../../_shared/assets/app-icon.ico">
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="hanko-seal" id="hankoSeal" title="Печать Наставника">師</div>
+    <div>
+      <div class="brand-title" id="appTitle">CODEX LEONARDO</div>
+      <div class="brand-sub" id="worldClock">Ожидание синхронизации...</div>
+    </div>
+  </div>
+
+  <nav class="center-crown" aria-label="Режимы полотна">
+    <button class="crown-btn" data-overlay="campaigns" title="Кампании и сохранения">🗂</button>
+    <button class="crown-btn" data-overlay="codex" title="Кодекс и архив мира">📚</button>
+    <button class="crown-btn crown-center" data-overlay="settings" title="Настройки оркестратора и агентов">⚙️</button>
+    <button class="crown-btn" data-overlay="tactics" title="Тактическая карта боя">⚔️</button>
+    <button class="crown-btn" data-overlay="worldmap" title="Карта региона и мира">🌍</button>
+  </nav>
+
+  <div class="top-controls">
+    <div class="pacing-group" title="Режиссёрский пульт темпа">
+      <button class="pacing-btn active" data-mode="FREE_ROAM">Кадр</button>
+      <button class="pacing-btn" data-mode="MONTAGE">Монтаж</button>
+      <button class="pacing-btn" data-mode="COMBAT_ROUND">Бой (1с)</button>
+    </div>
+    <button class="pill-btn" id="btnWorldPulse" title="Пульс мира">⚡ Искра</button>
+  </div>
+</header>
+
+<div class="workspace-wrap" id="workspaceWrap">
+  <main>
+    <aside class="side-col" id="leftPanel">
+      <div class="panel-tabs" data-panel="left">
+        <button class="tab-btn active" data-tab="left-status">Статус</button>
+        <button class="tab-btn" data-tab="left-skills">Навыки</button>
+        <button class="tab-btn" data-tab="left-gear">Снаряжение</button>
+      </div>
+      <div class="panel-body">
+        <div class="tab-pane active" id="left-status">
+          <div class="sec-title"><span>Анатомия и Атрибуты</span><span>GURPS</span></div>
+          <div class="paperdoll-box" id="paperdollContainer"><div class="empty-placeholder">Нет активного персонажа</div></div>
+          <div class="stats-grid" id="statsGrid">
+            <div class="stat-cell"><div class="stat-lbl">ST</div><div class="stat-val">—</div></div>
+            <div class="stat-cell"><div class="stat-lbl">DX</div><div class="stat-val">—</div></div>
+            <div class="stat-cell"><div class="stat-lbl">IQ</div><div class="stat-val">—</div></div>
+            <div class="stat-cell"><div class="stat-lbl">HT</div><div class="stat-val">—</div></div>
+          </div>
+          <div class="bars-box" id="barsContainer"></div>
+          <div class="sec-title"><span>Активные Модификаторы</span></div>
+          <div class="tag-list" id="modifiersList"></div>
+        </div>
+        <div class="tab-pane" id="left-skills">
+          <div class="sec-title"><span>Умения и Черты</span></div>
+          <div class="list-stack" id="skillsList"><div class="empty-placeholder">Список навыков пуст</div></div>
+        </div>
+        <div class="tab-pane" id="left-gear">
+          <div class="sec-title"><span>Инвентарь и Защита (DR)</span></div>
+          <div class="list-stack" id="gearList"><div class="empty-placeholder">Снаряжение не загружено</div></div>
+        </div>
+      </div>
+    </aside>
+
+    <section class="center-col" id="centerCol">
+      <div class="chat-area" id="chatStream"></div>
+
+      <div class="canvas-overlay" id="canvasOverlay">
+        <div class="overlay-header">
+          <span id="overlayTitle">Режим</span>
+          <span class="overlay-hint">Нажмите активную иконку или Esc для возврата в чат</span>
+        </div>
+        <div class="overlay-content" id="overlayContent"></div>
+      </div>
+
+      <div class="agent-drawer" id="agentDrawer"></div>
+
+      <div class="status-band" id="statusBand">
+        <div class="band-counters">
+          <span id="drawerArrow">▲ Лог агентов</span>
+          <span class="badge-dot" id="badgeMech">Механик: 0</span>
+          <span class="badge-dot" id="badgeDir">Режиссёр: 0</span>
+          <span class="badge-dot" id="badgeCrit">Критик: 0</span>
+        </div>
+        <div class="net-status-wrap">
+          <span class="net-dot offline" id="netStatusDot"></span>
+          <span id="pipelineState">DISCONNECTED • Ожидание сети</span>
+        </div>
+      </div>
+
+      <div class="input-area">
+        <button class="tray-chip" id="inputTrayChip" title="Открыть лоток дайсов">🎲 <span id="trayChipCount">0</span></button>
+        <input type="text" class="text-input" id="userInput" placeholder="Опишите действие персонажа...">
+        <button class="send-btn" id="sendBtn">Ход</button>
+      </div>
+    </section>
+
+    <aside class="side-col right-col" id="rightPanel">
+      <div class="panel-tabs" id="rightTopTabs" data-panel="right">
+        <button class="tab-btn active" data-tab="right-scene">Сцена</button>
+        <button class="tab-btn" data-tab="right-chronicle">Хроника</button>
+        <button class="tab-btn" data-tab="right-inspector">Сектор</button>
+      </div>
+      <div class="panel-body" id="rightMainBody">
+        <div class="tab-pane active" id="right-scene">
+          <div class="sec-title"><span>Участники и Лимбика</span></div>
+          <div class="list-stack" id="sceneNpcList"><div class="empty-placeholder">В сцене никого нет</div></div>
+        </div>
+        <div class="tab-pane" id="right-chronicle">
+          <div class="sec-title"><span>Квесты и Сводка</span></div>
+          <div class="list-stack" id="chronicleSummary"><div class="empty-placeholder">Записей пока нет</div></div>
+        </div>
+        <div class="tab-pane" id="right-inspector">
+          <div class="sec-title"><span>Параметры Сектора</span></div>
+          <div class="list-stack" id="sectorInspector"><div class="empty-placeholder">Нет данных о локации</div></div>
+        </div>
+      </div>
+
+      <div class="dice-tray-body" id="diceTrayBody" style="display:none;">
+        <div class="sec-title"><span>Лоток дайсов (Полу-ГМ)</span><span id="trayPendingLabel">Ожидает: 0</span></div>
+        <div class="tray-section">
+          <div class="tray-sub">Запросы агентов:</div>
+          <div class="list-stack" id="trayRequestsList"><div class="empty-placeholder">Запросов нет</div></div>
+        </div>
+        <div class="tray-section">
+          <div class="tray-sub">Свободный бросок:</div>
+          <input type="text" class="mini-input" id="customRollGoal" placeholder="Обязательная цель броска...">
+          <div class="roll-controls">
+            <input type="text" class="mini-input formula-input" id="customRollFormula" value="3d6" title="Формула">
+            <button class="pill-btn" id="btnAddRoll">🎲 Бросить</button>
+          </div>
+        </div>
+        <div class="tray-section flex-grow">
+          <div class="tray-sub">Накоплено перед ходом:</div>
+          <div class="list-stack" id="trayAccumulatedList"></div>
+        </div>
+        <button class="send-btn full-width" id="btnCommitRolls">✔ Передать броски в ход</button>
+      </div>
+
+      <button class="tray-drawer-tab" id="btnToggleDiceTray">
+        <span>🎲 Лоток дайсов</span>
+        <span class="tray-alert-dot" id="trayAlertBadge">0</span>
+      </button>
+    </aside>
+  </main>
+
+  <div class="side-dock-wrap" id="sideDockWrap">
+    <button class="dock-handle" id="btnToggleDock" title="Системная панель">◀</button>
+    <aside class="side-dock-panel" id="sideDockPanel">
+      <div class="sec-title"><span>Быстрый пульт</span></div>
+      <div class="list-stack" id="dockContent">
+        <button class="pill-btn" id="btnThemeSwitch">🎭 Сменить тему</button>
+        <div class="empty-placeholder">Слот системных инструментов</div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script src="../../_shared/core/network/crypto.js"></script>
+<script src="../../_shared/core/storage/file-bridge.js"></script>
+<script src="../../_shared/core/storage/data-store.js"></script>
+<script src="../../_shared/core/systems/theme-loader.js"></script>
+<script src="../../_shared/core/network/network.js"></script>
+<script src="../../_shared/core/systems/buttons.js"></script>
+
+<script src="../../widgets/settings/graphic/graphics.js"></script>
+<script src="../../widgets/settings/host/host.js"></script>
+<script src="../../pages/right/dice-tray/dice-tray.js"></script>
+
+<script src="../../_shared/elements/settings-agents.js"></script>
+<script src="desktop.js"></script>
+</body>
+</html>

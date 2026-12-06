@@ -1,0 +1,112 @@
+/**
+ * Отрисовка одной строки роли агента (аватары, заголовки и диспетчер 4 режимов).
+ */
+const AgentsRow = (() => {
+    function resolveAvatarUrl(roleId, slot, customAvatar) {
+        const trimmed = (customAvatar || '').trim();
+        if (trimmed) {
+            if (trimmed.startsWith('data:') || trimmed.startsWith('http://') || trimmed.startsWith('https://')) return trimmed;
+            return `/api/agent-avatar?customPath=${encodeURIComponent(trimmed)}`;
+        }
+        const themeId = DataStore.state.activeThemeId || 'tl03-medieval';
+        return `/api/agent-avatar?theme=${encodeURIComponent(themeId)}&role=${encodeURIComponent(roleId)}&slot=${encodeURIComponent(slot)}&t=${Date.now()}`;
+    }
+
+    function applyAvatar(slotEl, roleMeta, slot, chData) {
+        const frameEl = slotEl.querySelector('.agent-avatar-frame');
+        const imgEl = slotEl.querySelector('.agent-avatar-img');
+        const iconEl = slotEl.querySelector('.agent-avatar-icon');
+        const nameEl = slotEl.querySelector('.agent-persona-name');
+
+        nameEl.textContent = (chData.name || '').trim() || 'По умолчанию';
+        nameEl.style.color = chData.accentColor || '';
+        frameEl.style.borderColor = chData.accentColor || '';
+        iconEl.textContent = slot === 'fallback' ? '🛡️' : roleMeta.icon;
+
+        imgEl.onload = () => { imgEl.style.display = 'block'; iconEl.style.display = 'none'; };
+        imgEl.onerror = () => { imgEl.style.display = 'none'; iconEl.style.display = 'inline'; };
+        imgEl.src = resolveAvatarUrl(roleMeta.id, slot, chData.customAvatar);
+    }
+
+    function updateHeader(rowEl, roleMeta, roleState) {
+        const displayName = (roleState.primary.name || '').trim() || (roleState.fallback.name || '').trim();
+        rowEl.querySelector('.agent-role-title').textContent = displayName ? `${roleMeta.title} // ${displayName}` : roleMeta.title;
+    }
+
+    function renderMode(paneEl, roleMeta, chData, onDirty) {
+        const box = paneEl.querySelector('.mode-container');
+        const proto = chData.protocol || 'HIDDEN_TAB';
+        paneEl.querySelector('.protocol-select').value = proto;
+
+        if (proto === 'HIDDEN_TAB') {
+            renderAgentHiddenTab(box, chData, onDirty, (svc) => {
+                fetch('/api/hidden-tab/auth', { method: 'POST', headers: AgentsStore.authHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ role: roleMeta.id, url: svc.url }) }).catch(() => {});
+            });
+        } else if (proto === 'BROWSER_TAB') {
+            const refresh = async () => { await AgentsStore.fetchBrowsers(); renderMode(paneEl, roleMeta, chData, onDirty); };
+            const launch = (browserId) => {
+                fetch('/api/browser-launch', { method: 'POST', headers: AgentsStore.authHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ browserId }) }).then(() => setTimeout(refresh, 1500)).catch(() => {});
+            };
+            renderAgentBrowserTab(box, chData, AgentsStore.getBrowsers(), onDirty, refresh, launch);
+        } else if (proto === 'API') {
+            renderAgentApi(box, roleMeta, chData, onDirty);
+        } else {
+            renderAgentLocal(box, chData, onDirty);
+        }
+    }
+
+    function build(tpl, roleMeta, roleState, onDirty) {
+        const frag = tpl.content.cloneNode(true);
+        const rowEl = frag.querySelector('.agent-role-row');
+        rowEl.dataset.role = roleMeta.id;
+        rowEl.querySelector('.agent-role-badge').textContent = roleMeta.badge;
+        updateHeader(rowEl, roleMeta, roleState);
+
+        const parallelChk = rowEl.querySelector('.inp-parallel');
+        parallelChk.checked = Boolean(roleState.allowParallel);
+        parallelChk.addEventListener('change', () => { roleState.allowParallel = parallelChk.checked; onDirty(); });
+
+        ['primary', 'fallback'].forEach(slot => {
+            const chData = roleState[slot];
+            const slotEl = rowEl.querySelector(`.agent-avatar-slot[data-channel="${slot}"]`);
+            const paneEl = rowEl.querySelector(`.agent-channel-pane[data-channel="${slot}"]`);
+
+            applyAvatar(slotEl, roleMeta, slot, chData);
+            renderMode(paneEl, roleMeta, chData, onDirty);
+
+            const cdRange = paneEl.querySelector('.inp-cooldown');
+            const cdLbl = paneEl.querySelector('.lbl-cooldown');
+            cdRange.value = Number(chData.cooldownSec ?? 5);
+            cdLbl.textContent = cdRange.value + 'с';
+            cdRange.addEventListener('input', () => { chData.cooldownSec = Number(cdRange.value); cdLbl.textContent = cdRange.value + 'с'; onDirty(); });
+
+            const promptBtn = paneEl.querySelector('.btn-edit-prompt');
+            promptBtn.classList.toggle('has-prompt', Boolean((chData.systemPrompt || '').trim()));
+            promptBtn.addEventListener('click', () => openAgentPromptModal(roleMeta, slot, chData, (p, inj) => {
+                chData.systemPrompt = p; chData.injectPromptOnFirstMsg = inj; promptBtn.classList.toggle('has-prompt', Boolean(p)); onDirty();
+            }));
+
+            slotEl.addEventListener('click', () => openAgentIdentityModal(roleMeta, slot, chData, (n, a, c) => {
+                chData.name = n; chData.customAvatar = a; chData.accentColor = c; updateHeader(rowEl, roleMeta, roleState); applyAvatar(slotEl, roleMeta, slot, chData); onDirty();
+            }));
+
+            paneEl.querySelector('.protocol-select').addEventListener('change', async (e) => {
+                chData.protocol = e.target.value;
+                if (chData.protocol === 'BROWSER_TAB') await AgentsStore.fetchBrowsers();
+                renderMode(paneEl, roleMeta, chData, onDirty);
+                onDirty();
+            });
+
+            if (slot === 'fallback') {
+                const enToggle = paneEl.querySelector('.inp-enabled');
+                enToggle.checked = Boolean(chData.enabled);
+                paneEl.classList.toggle('disabled-pane', !enToggle.checked);
+                enToggle.addEventListener('change', () => { chData.enabled = enToggle.checked; paneEl.classList.toggle('disabled-pane', !enToggle.checked); onDirty(); });
+            }
+        });
+
+        return frag;
+    }
+
+    return { build, applyAvatar };
+})();

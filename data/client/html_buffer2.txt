@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Кодекс Леонардо — Mobile</title>
+  <link id="themeStylesheet" rel="stylesheet" href="../../_shared/themes/tl03-medieval/palette.css">
+  <link rel="stylesheet" href="../../_shared/styles/base.css">
+  <link rel="stylesheet" href="../../pages/left/character-sheet/character.css">
+  <link rel="stylesheet" href="../../pages/right/dice-tray/dice-tray.css">
+  <link rel="stylesheet" href="../../pages/central/settings/settings.css">
+  <link rel="stylesheet" href="mobile.css">
+  <link rel="icon" href="../../_shared/assets/app-icon.ico">
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="hanko-seal" id="hankoSeal" title="Печать Наставника">師</div>
+    <div>
+      <div class="brand-title" id="appTitle">CODEX LEONARDO</div>
+      <div class="brand-sub" id="statusLine">● DISCONNECTED • Ожидание</div>
+    </div>
+  </div>
+  <div class="hdr-actions">
+    <div class="mini-vitals" style="color:var(--col-raph);">HP —</div>
+    <div class="mini-vitals" style="color:var(--col-leo);">FP —</div>
+    <button class="icon-btn" id="btnMobileSettings" title="Настройки и выход в ПК-версию">⚙️</button>
+  </div>
+</header>
+
+<main>
+  <!-- Основной слот (Чат в альбомном режиме; любая вкладка в портретном) -->
+  <section class="slot-view" id="primarySlot"></section>
+
+  <!-- Правый слот (Автоматически виден в альбомном режиме) -->
+  <aside class="landscape-side" id="landscapeSide">
+    <div class="landscape-tabs">
+      <button class="l-tab-btn active" data-ltab="char">🛡️ Лист</button>
+      <button class="l-tab-btn" data-ltab="map">🗺️ Карта</button>
+      <button class="l-tab-btn" data-ltab="agents">🧠 Лог</button>
+    </div>
+    <div class="landscape-body" id="landscapeBody"></div>
+  </aside>
+
+  <!-- Полноэкранный оверлей настроек клиента -->
+  <div class="mobile-overlay" id="mobileSettingsOverlay">
+    <div class="overlay-header">
+      <span>⚙️ Настройки клиента</span>
+      <button type="button" class="pill-btn" id="btnCloseMobileSettings">✕ Закрыть</button>
+    </div>
+    <div class="overlay-content" id="mobileSettingsContent"></div>
+  </div>
+</main>
+
+<nav class="bottom-tabs" id="bottomTabs">
+  <button class="tab-btn active" data-tab="chat"><span>📜</span><span>Хроника</span></button>
+  <button class="tab-btn" data-tab="char"><span>🛡️</span><span>Лист / 3d6</span></button>
+  <button class="tab-btn" data-tab="map"><span>🗺️</span><span>Карта</span></button>
+  <button class="tab-btn" data-tab="agents"><span>🧠</span><span>Лог</span></button>
+</nav>
+
+<script src="../../_shared/core/network/crypto.js"></script>
+<script src="../../_shared/core/storage/file-bridge.js"></script>
+<script src="../../_shared/core/storage/data-store.js"></script>
+<script src="../../_shared/core/systems/theme-loader.js"></script>
+<script src="../../_shared/core/network/network.js"></script>
+<script src="../../_shared/core/systems/buttons.js"></script>
+
+<script src="../../widgets/settings/graphic/graphics.js"></script>
+<script src="../../widgets/settings/host/host.js"></script>
+<script src="../../pages/right/dice-tray/dice-tray.js"></script>
+
+<script src="mobile.js"></script>
+</body>
+</html>

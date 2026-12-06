@@ -1,0 +1,7 @@
+{
+  "token": "af7ed906-8569-4876-b318-f9c3b203d20e",
+  "serverIp": "127.0.0.1",
+  "serverPort": "8080",
+  "encryption": true,
+  "devMode": false
+}

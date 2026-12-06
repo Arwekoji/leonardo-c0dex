@@ -1,0 +1,41 @@
+/* ================= БОКОВОЙ БЫСТРЫЙ ПУЛЬТ (SHIFTER) ================= */
+.side-dock-wrap {
+    display: flex;
+    height: 100%;
+    padding: 10px 10px 10px 0;
+    flex-shrink: 0;
+}
+
+.dock-handle {
+    width: 24px;
+    height: 100%;
+    background: var(--bg-panel-alt);
+    border: var(--border-heavy);
+    border-radius: var(--radius-panel) 0 0 var(--radius-panel);
+    color: var(--ink-muted);
+    font-size: 11px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.side-dock-panel {
+    width: 0;
+    overflow: hidden;
+    background: var(--bg-panel);
+    border-top: var(--border-heavy);
+    border-bottom: var(--border-heavy);
+    border-right: 0 solid transparent;
+    border-radius: 0 var(--radius-panel) var(--radius-panel) 0;
+    transition: width 0.22s ease, padding 0.22s ease;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.side-dock-wrap.open .side-dock-panel {
+    width: 240px;
+    padding: 12px;
+    border-right: var(--border-heavy);
+}

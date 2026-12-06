@@ -1,0 +1,71 @@
+<div class="settings-layout">
+
+    <div class="acc-section open" id="accStyle">
+        <button class="acc-header" type="button">
+            <span><span class="acc-arrow">▾</span> Визуальный стиль</span>
+            <span class="acc-summary" id="accStyleSummary">Кодекс Леонардо (TL3)</span>
+        </button>
+        <div class="acc-body">
+            <div class="style-controls-row" style="flex-wrap:wrap;">
+                <select class="mini-input style-filter-select" id="cfgStyleCategory" style="width:100%;">
+                    <option value="all">Все стили</option>
+                    <option value="tl">Технологические (TL)</option>
+                    <option value="special">Особые</option>
+                    <option value="custom">Пользовательские</option>
+                </select>
+
+                <div class="custom-style-dropdown" id="customStyleDropdown" style="min-width:160px;">
+                    <button type="button" class="mini-input style-dropdown-trigger" id="styleDropdownTrigger">
+                        <img class="style-icon-img" id="activeStyleIcon" src="" alt="" style="display:none;">
+                        <span class="style-dropdown-label" id="activeStyleLabel">Выбор стиля...</span>
+                        <span>▾</span>
+                    </button>
+                    <div class="style-dropdown-menu" id="styleDropdownMenu"></div>
+                </div>
+
+                <button type="button" class="send-btn style-confirm-btn" id="btnConfirmStyle" disabled>✔ Применить</button>
+            </div>
+
+            <label class="toggle-row">
+                <input type="checkbox" class="toggle-input" id="cfgMobileModeToggle" checked>
+                <span class="toggle-pill"></span>
+                <span>Мобильная версия интерфейса</span>
+            </label>
+        </div>
+    </div>
+
+    <div class="acc-section open" id="accNetwork">
+        <button class="acc-header" type="button">
+            <span><span class="acc-arrow">▾</span> Подключение к серверу</span>
+            <span class="acc-summary" id="accNetSummary">Статус: Клиент • AES-256: ВКЛ</span>
+        </button>
+        <div class="acc-body">
+            <div class="net-col-box">
+                <div class="field-group">
+                    <label>Токен доступа</label>
+                    <input type="text" class="mini-input" id="cfgClientToken" placeholder="Вставьте ключ от хоста...">
+                </div>
+
+                <div class="dual-input">
+                    <div class="field-group" style="flex:2;">
+                        <label>IP сервера</label>
+                        <input type="text" class="mini-input" id="cfgServerIp" placeholder="192.168.1.X">
+                    </div>
+                    <div class="field-group" style="flex:1;">
+                        <label>Порт</label>
+                        <input type="text" class="mini-input" id="cfgServerPort" placeholder="8080">
+                    </div>
+                </div>
+
+                <label class="toggle-row">
+                    <input type="checkbox" class="toggle-input" id="cfgEncryptionToggle" checked>
+                    <span class="toggle-pill enc-pill"></span>
+                    <span>Шифрование трафика (AES-256-GCM)</span>
+                </label>
+
+                <button type="button" class="send-btn net-save-btn" id="btnSaveNetwork" disabled>✔ Сохранить и подключиться</button>
+            </div>
+        </div>
+    </div>
+
+</div>

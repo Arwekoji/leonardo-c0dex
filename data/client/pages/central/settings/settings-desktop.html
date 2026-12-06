@@ -1,0 +1,151 @@
+<div class="settings-layout">
+
+    <div class="acc-section" id="accStyle">
+        <button class="acc-header" type="button">
+            <span><span class="acc-arrow">▸</span> Визуальный стиль</span>
+            <span class="acc-summary" id="accStyleSummary">Кодекс Леонардо (TL3)</span>
+        </button>
+        <div class="acc-body">
+            <div class="style-controls-row">
+                <select class="mini-input style-filter-select" id="cfgStyleCategory" title="Категория стиля">
+                    <option value="all">Все стили</option>
+                    <option value="tl">Технологические (TL)</option>
+                    <option value="special">Особые</option>
+                    <option value="custom">Пользовательские</option>
+                </select>
+
+                <div class="custom-style-dropdown" id="customStyleDropdown">
+                    <button type="button" class="mini-input style-dropdown-trigger" id="styleDropdownTrigger">
+                        <img class="style-icon-img" id="activeStyleIcon" src="" alt="" style="display:none;">
+                        <span class="style-dropdown-label" id="activeStyleLabel">Выбор стиля...</span>
+                        <span>▾</span>
+                    </button>
+                    <div class="style-dropdown-menu" id="styleDropdownMenu"></div>
+                </div>
+
+                <button type="button" class="send-btn style-confirm-btn" id="btnConfirmStyle" disabled>✔ Подтвердить</button>
+            </div>
+
+            <label class="toggle-row" title="Переключиться на интерфейс для мобильных устройств">
+                <input type="checkbox" class="toggle-input" id="cfgMobileModeToggle">
+                <span class="toggle-pill"></span>
+                <span>Мобильная версия интерфейса</span>
+            </label>
+        </div>
+    </div>
+
+    <div class="acc-section" id="accNetwork">
+        <button class="acc-header" type="button">
+            <span><span class="acc-arrow">▸</span> Сеть</span>
+            <span class="acc-summary" id="accNetSummary">Статус: Клиент • AES-256: ВКЛ</span>
+        </button>
+        <div class="acc-body">
+            <div class="net-split-cols">
+
+                <div class="net-col-box">
+                    <div class="field-group">
+                        <label>Токен</label>
+                        <input type="text" class="mini-input" id="cfgClientToken" placeholder="Вставьте токен доступа...">
+                    </div>
+
+                    <div class="dual-input">
+                        <div class="field-group" style="flex:2;">
+                            <label>IP сервера</label>
+                            <input type="text" class="mini-input" id="cfgServerIp" placeholder="127.0.0.1">
+                        </div>
+                        <div class="field-group" style="flex:1;">
+                            <label>Порт сервера</label>
+                            <input type="text" class="mini-input" id="cfgServerPort" placeholder="8080">
+                        </div>
+                    </div>
+
+                    <label class="toggle-row" title="Включить/отключить шифрование трафика">
+                        <input type="checkbox" class="toggle-input" id="cfgEncryptionToggle" checked>
+                        <span class="toggle-pill enc-pill"></span>
+                        <span>Шифрование трафика (AES-256-GCM)</span>
+                    </label>
+
+                    <label class="toggle-row" title="Инструменты разработчика (F12) при следующем запуске окна">
+                        <input type="checkbox" class="toggle-input" id="cfgDevModeToggle">
+                        <span class="toggle-pill"></span>
+                        <span>Режим разработчика для окна <small style="color:var(--ink-muted);">(после перезапуска)</small></span>
+                    </label>
+
+                    <button type="button" class="send-btn net-save-btn" id="btnSaveNetwork" disabled>✔ Сохранить изменения</button>
+                </div>
+
+                <div class="net-col-box">
+                    <div class="triple-input">
+                        <div class="field-group">
+                            <label>Внутренний IP</label>
+                            <input type="text" class="mini-input copyable-field" id="infoClientLocalIp" value="—" readonly title="Нажмите, чтобы скопировать">
+                        </div>
+                        <div class="field-group">
+                            <label>Внешний IP</label>
+                            <input type="text" class="mini-input copyable-field" id="infoClientExtIp" value="—" readonly title="Нажмите, чтобы скопировать">
+                        </div>
+                        <div class="field-group">
+                            <label>Порт (config.json)</label>
+                            <input type="text" class="mini-input copyable-field" id="infoConfigPort" value="—" readonly title="Нажмите, чтобы скопировать">
+                        </div>
+                    </div>
+
+                    <div class="field-group" style="flex:1;">
+                        <div class="tokens-header-row">
+                            <label>Токены сервера</label>
+                            <button type="button" class="pill-btn btn-gen-token" id="btnGenerateToken" style="display:none;">+ Сгенерировать новый ключ</button>
+                        </div>
+                        <div class="token-registry-box four-rows" id="cfgServerTokensList">
+                            <div class="empty-placeholder">Нет данных с сервера</div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+            <div class="net-telemetry-bar" id="netTelemetryBar">
+                <div class="telemetry-cell" data-tip="WebSocket-пакеты: принято от клиентов / отправлено клиентам за текущую сессию">
+                    <span class="tele-label">WS:</span>
+                    <span class="tele-val" id="teleWsTraffic">↓ 0 / ↑ 0</span>
+                </div>
+
+                <div class="telemetry-cell" id="teleCellBlocked" data-tip="Блокированные: отклонено попыток входа с неверным или отозванным токеном">
+                    <span class="tele-label">Блок:</span>
+                    <span class="tele-val" id="teleBlocked">0</span>
+                </div>
+
+                <div class="telemetry-cell" id="teleCellSpam" data-tip="Спам: сообщения от своих клиентов, отброшенные из-за превышения лимита в секунду">
+                    <span class="tele-label">Спам:</span>
+                    <span class="tele-val" id="teleSpam">0</span>
+                </div>
+
+                <div class="telemetry-cell" id="teleCellBad" data-tip="Битые: пакеты с ошибкой расшифровки AES, превышением длины или кривой структурой JSON">
+                    <span class="tele-label">Битых:</span>
+                    <span class="tele-val" id="teleBad">0</span>
+                </div>
+
+                <div class="telemetry-cell" data-tip="HTTP API: среднее и максимальное время ответа сервера на запросы интерфейса">
+                    <span class="tele-label">API:</span>
+                    <span class="tele-val" id="teleHttpLatency">0 мс</span>
+                </div>
+
+                <div class="telemetry-cell" data-tip="ИИ-агенты: выполнено игровых циклов, среднее время ответа и срабатываний Дублёров">
+                    <span class="tele-label">ИИ:</span>
+                    <span class="tele-val" id="teleAiStats">0 ход.</span>
+                </div>
+
+                <button type="button" class="pill-btn tele-reset-btn" id="btnResetMetrics" data-tip="Обнулить счётчики телеметрии за текущую сессию">↺ Сброс</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="acc-section open" id="accAgents">
+        <button class="acc-header" type="button">
+            <span><span class="acc-arrow">▾</span> ИИ-АГЕНТЫ</span>
+            <span class="acc-summary" id="accAgentsSummary">Настройки агентов и их дублёров</span>
+        </button>
+        <div class="acc-body" id="agentsSettingsMount">
+            <div class="empty-placeholder">Пульт управления ИИ-агентами готов к наполнению</div>
+        </div>
+    </div>
+
+</div>
