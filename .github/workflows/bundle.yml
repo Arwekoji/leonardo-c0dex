@@ -5,6 +5,7 @@ on:
     branches: [ main ]
     paths-ignore:
       - 'CODEBASE.md'
+      - 'BUNDLE_*.md'
 
 permissions:
   contents: write
@@ -16,15 +17,16 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Generate CODEBASE.md
+      - name: Generate Bundles
         run: python3 .github/scripts/bundle.py
 
-      - name: Commit and push CODEBASE.md
+      - name: Commit and push bundles
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@https://github.com"
-          git add CODEBASE.md
+          git rm -f CODEBASE.md --ignore-unmatch
+          git add BUNDLE_BACKEND.md BUNDLE_FRONTEND.md
           if ! git diff --staged --quiet; then
-            git commit -m "chore: update CODEBASE.md"
+            git commit -m "chore: update AI context bundles"
             git push
           fi
