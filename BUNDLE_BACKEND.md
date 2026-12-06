@@ -35,6 +35,7 @@ src/main/java/org/maven/network/agents/flow/TurnCoordinator.java
 src/main/java/org/maven/network/agents/flow/TurnPipeline.java
 src/main/java/org/maven/network/agents/format/Prompt.java
 src/main/java/org/maven/network/agents/format/Reply.java
+src/main/java/org/maven/network/agents/format/ReplyCleaner.java
 src/main/java/org/maven/network/agents/format/Tab.java
 src/main/java/org/maven/network/client/access/ConnectionGuard.java
 src/main/java/org/maven/network/client/access/HostGuard.java
@@ -179,7 +180,7 @@ src/main/java/org/maven/util/service/reader/ReaderFile.java
       "customHeaders" : "",
       "localEndpoint" : "http://127.0.0.1:11434",
       "localModel" : "",
-      "cooldownSec" : 28,
+      "cooldownSec" : 0,
       "maxMessagesBeforeReset" : 0,
       "systemPrompt" : "",
       "injectPromptOnFirstMsg" : true,
@@ -209,7 +210,8 @@ src/main/java/org/maven/util/service/reader/ReaderFile.java
       "maxMessagesBeforeReset" : 0,
       "systemPrompt" : "",
       "injectPromptOnFirstMsg" : true
-    }
+    },
+    "autonomous" : true
   },
   "mechanic" : {
     "allowParallel" : true,
@@ -1320,6 +1322,16 @@ package org.maven.network;
   [Шаг 6: Стыковка в ядре] ◀──── [Шаг 5: Шлюз Javalin] ◀──── [Шаг 4: Диспетчер-арбитр]
    (Initializer + Window + UI)      (ServerLauncher)            (SocketHandler)
  */
+
+/*
+
+Принцип наименований классов:
+Oneword.java - статический класс, обертка
+TwoWords.java - Автономный сервис, который может свободно работать внутри пакета
+TreeTextWords - Сервис, который является мостом с другим пакетом ЛИБО внутренней зависимостью, которая только принимает данные внутрь и работает с ними
+Контекст имен должен быть понятен из названий пакетов, поэтому, за исключением случаев стокового синтаксиса, классы должны называться как можно компактнее
+
+ */
 ```
 
 ---
@@ -1514,12 +1526,65 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Мост управления внешней вкладкой браузера через WebSocket CDP (Runtime.evaluate)
+ * Мост управления внешней вкладкой браузера через WebSocket CDP (клонирование и очистка DOM)
  */
 public class BridgeBrowserTab implements Bridge {
     private final HttpClient httpClient = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
     private final ObjectMapper mapper;
     private final AtomicInteger cmdSeq = new AtomicInteger(1);
+
+    private static final String EXTRACT_DOM_JS = """
+            (() => {
+              const isActionNode = (el) => el && el.innerText && el.innerText.includes('[PLAYER ACTION]');
+
+              const findLastReplyContainer = () => {
+                const std = document.querySelectorAll('message-content, [data-message-author-role="assistant"], .ds-markdown, .prose');
+                if (std.length) return std[std.length - 1];
+
+                // Для Google AI Mode / универсальных страниц: ищем последний блок после последнего [PLAYER ACTION]
+                const allBlocks = Array.from(document.querySelectorAll('div, section, article'));
+                let lastPromptBlock = null;
+                for (const el of allBlocks) {
+                  if (isActionNode(el) && el.innerText.length < 4000) {
+                    lastPromptBlock = el;
+                  }
+                }
+                if (lastPromptBlock) {
+                  let sib = lastPromptBlock.nextElementSibling;
+                  while (sib && !(sib.innerText || '').trim()) sib = sib.nextElementSibling;
+                  if (sib && !isActionNode(sib)) return sib;
+                  if (lastPromptBlock.parentElement) return lastPromptBlock.parentElement;
+                }
+                return document.body;
+              };
+
+              const clone = findLastReplyContainer().cloneNode(true);
+              clone.querySelectorAll('button, svg, [role="button"], style, script, nav, header, footer, textarea, [contenteditable="true"]').forEach(n => n.remove());
+
+              const codeBlocks = [];
+              clone.querySelectorAll('pre').forEach(pre => {
+                const codeEl = pre.querySelector('code') || pre;
+                const rawCode = (codeEl.innerText || '').trim();
+                if (rawCode) codeBlocks.push('\\n```json\\n' + rawCode + '\\n```\\n');
+                pre.remove();
+              });
+
+              // Сохраняем структуру заголовков, абзацев и списков перед снятием текста
+              clone.querySelectorAll('h1, h2, h3, h4').forEach(h => {
+                const lvl = '#'.repeat(Number(h.tagName[1]) || 2);
+                h.textContent = '\\n\\n' + lvl + ' ' + h.textContent.trim() + '\\n';
+              });
+              clone.querySelectorAll('li').forEach(li => {
+                li.textContent = '\\n• ' + li.textContent.trim();
+              });
+              clone.querySelectorAll('p, blockquote, tr').forEach(p => {
+                p.appendChild(document.createTextNode('\\n\\n'));
+              });
+
+              const cleanText = (clone.innerText || '').trim();
+              return cleanText + (codeBlocks.length ? '\\n' + codeBlocks.join('\\n') : '');
+            })()
+            """;
 
     public BridgeBrowserTab(ObjectMapper mapper) {
         this.mapper = mapper;
@@ -1542,7 +1607,6 @@ public class BridgeBrowserTab implements Bridge {
             String payloadText = prompt.buildMergedMessage();
             String escapedText = mapper.writeValueAsString(payloadText);
 
-            // Универсальный скрипт вставки запроса в поле ввода веб-чата (Gemini, ChatGPT, DeepSeek, Claude, Qwen)
             String injectJs = """
                     (() => {
                       const el = document.querySelector('div[contenteditable="true"][role="textbox"], div[contenteditable="true"], textarea');
@@ -1565,7 +1629,7 @@ public class BridgeBrowserTab implements Bridge {
                     })()
                     """.formatted(escapedText, escapedText, escapedText);
 
-            String baselineBody = evalCdp(wsUrl, "(document.body.innerText || '').trim()");
+            String baselineDom = evalCdp(wsUrl, EXTRACT_DOM_JS);
 
             String injectRes = evalCdp(wsUrl, injectJs);
             if ("NO_INPUT".equals(injectRes)) {
@@ -1573,13 +1637,12 @@ public class BridgeBrowserTab implements Bridge {
                 return Reply.failure("DOM_MISSING", "Поле ввода не найдено на странице вкладки", ms);
             }
 
-            // Ожидание появления и стабилизации нового ответа после нашего запроса (до 90 секунд)
             String prevText = "";
             int stableTicks = 0;
             for (int i = 0; i < 90; i++) {
                 Thread.sleep(1000);
-                String fullBody = evalCdp(wsUrl, "(document.body.innerText || '').trim()");
-                String current = extractNewReply(fullBody, baselineBody, payloadText);
+                String fullDom = evalCdp(wsUrl, EXTRACT_DOM_JS);
+                String current = sliceNewReply(fullDom, baselineDom, payloadText);
 
                 if (!current.isBlank() && current.equals(prevText)) {
                     if (++stableTicks >= 2) {
@@ -1603,21 +1666,16 @@ public class BridgeBrowserTab implements Bridge {
         }
     }
 
-    private String extractNewReply(String fullBody, String baselineBody, String sentPrompt) {
-        if (fullBody == null || fullBody.isBlank()) return "";
-        String tail = fullBody;
-        int promptPos = fullBody.lastIndexOf(sentPrompt.trim());
+    private String sliceNewReply(String fullDom, String baselineDom, String sentPrompt) {
+        if (fullDom == null || fullDom.isBlank()) return "";
+        int promptPos = fullDom.lastIndexOf(sentPrompt.trim());
         if (promptPos >= 0) {
-            tail = fullBody.substring(promptPos + sentPrompt.trim().length());
-        } else if (baselineBody != null && !baselineBody.isBlank() && fullBody.length() > baselineBody.length()) {
-            tail = fullBody.substring(baselineBody.length());
+            return fullDom.substring(promptPos + sentPrompt.trim().length()).trim();
         }
-
-        for (String footerMarker : List.of("\nЗадайте вопрос", "\nAsk anything", "\nMessage ", "\nОтправить")) {
-            int cut = tail.indexOf(footerMarker);
-            if (cut >= 0) tail = tail.substring(0, cut);
+        if (baselineDom != null && !baselineDom.isBlank() && fullDom.equals(baselineDom)) {
+            return "";
         }
-        return tail.trim();
+        return fullDom.trim();
     }
 
     @SuppressWarnings("unchecked")
@@ -2247,12 +2305,14 @@ import org.maven.network.agents.bridges.api.BridgeHttpApi;
 import org.maven.network.agents.bridges.browser.BridgeBrowserTab;
 import org.maven.network.agents.bridges.local.BridgeLocalNet;
 import org.maven.network.agents.format.Reply;
+import org.maven.network.agents.format.ReplyCleaner;
 import org.maven.network.client.format.Packet;
 import org.maven.network.client.format.Session;
 import org.maven.network.client.gateway.socket.SocketGateway;
 import org.maven.util.design.writer.WriterConsole;
 import tools.jackson.databind.ObjectMapper;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -2266,11 +2326,13 @@ public class TurnCoordinator {
     private final TurnPipeline pipeline;
     private final SocketGateway gateway;
     private final World world;
+    private final ObjectMapper mapper;
     private final List<String> recentHistory = new CopyOnWriteArrayList<>();
 
     public TurnCoordinator(ConfigManager configManager, SocketGateway gateway, World world, ObjectMapper mapper) {
         this.gateway = gateway;
         this.world = world;
+        this.mapper = mapper;
 
         var agentsPath = configManager.getSettings().storage().dirAgents();
         Map<String, Bridge> bridges = Map.of(
@@ -2316,8 +2378,19 @@ public class TurnCoordinator {
             Reply narrator = replies.get("narrator");
 
             if (narrator != null && narrator.ok()) {
+                var cleanedNarrator = ReplyCleaner.cleanAndExtract(narrator.text(), mapper);
+                List<Map<String, String>> allTags = new ArrayList<>(cleanedNarrator.tags());
+
+                extractNotes(replies).forEach((role, noteText) -> {
+                    var cleanedNote = ReplyCleaner.cleanAndExtract(noteText, mapper);
+                    allTags.addAll(cleanedNote.tags());
+                    if (!cleanedNote.narrative().isBlank()) {
+                        allTags.add(Map.of("label", role, "detail", cleanedNote.narrative()));
+                    }
+                });
+
                 recentHistory.add("Player: " + actionText);
-                recentHistory.add("Narrator: " + narrator.text());
+                recentHistory.add("Narrator: " + cleanedNarrator.narrative());
                 while (recentHistory.size() > 16) {
                     recentHistory.removeFirst();
                 }
@@ -2327,8 +2400,8 @@ public class TurnCoordinator {
                         "turn", nextTurn,
                         "actorId", sourceId,
                         "playerAction", actionText,
-                        "narrator", narrator.text(),
-                        "notes", extractNotes(replies)
+                        "narrator", cleanedNarrator.narrative(),
+                        "tags", allTags
                 );
                 gateway.broadcast(Packet.FromServer.message(
                         nextTurn, EntityId.WORLD_MAIN, Packet.FromServer.Event.STATE_UPDATE, resultPayload, new AtomicBoolean(false)
@@ -2381,7 +2454,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Конвейер игрового хода: аналитики (Механик, Режиссёр, Критик) -> Рассказчик
+ * Конвейер игрового хода: аналитики (Механик, Режиссёр, Критик) -> Рассказчик (или автономный режим)
  */
 public class TurnPipeline {
     private static final List<String> SUPPORT_ROLES = List.of("mechanic", "director", "critic");
@@ -2402,9 +2475,6 @@ public class TurnPipeline {
         return busy.get();
     }
 
-    /**
-     * Выполняет полный цикл обработки хода игрока
-     */
     public Map<String, Reply> runTurn(String playerAction, List<String> recentHistory) {
         if (!busy.compareAndSet(false, true)) {
             return Map.of("narrator", Reply.failure("PIPELINE_BUSY", "Оркестр уже обрабатывает предыдущий ход", 0));
@@ -2413,26 +2483,25 @@ public class TurnPipeline {
         try {
             Map<String, Object> cfg = AgentsService.getConfigSnapshot(agentsPath, mapper);
             Map<String, Reply> results = new LinkedHashMap<>();
-            Map<String, CompletableFuture<Reply>> asyncTasks = new LinkedHashMap<>();
 
-            // 1. Запускаем вспомогательные роли (параллельно или последовательно по настройке)
-            for (String roleId : SUPPORT_ROLES) {
-                if (!isRoleActive(cfg, roleId)) continue;
-                boolean parallel = isParallelAllowed(cfg, roleId);
-
-                if (parallel) {
-                    asyncTasks.put(roleId, CompletableFuture.supplyAsync(
-                            () -> router.dispatch(roleId, playerAction, recentHistory), pool));
-                } else {
-                    results.put(roleId, router.dispatch(roleId, playerAction, recentHistory));
+            // Если у Рассказчика включён автономный режим — пропускаем запуск и ожидание вторичных агентов
+            if (!isNarratorAutonomous(cfg)) {
+                Map<String, CompletableFuture<Reply>> asyncTasks = new LinkedHashMap<>();
+                for (String roleId : SUPPORT_ROLES) {
+                    if (!isRoleActive(cfg, roleId)) continue;
+                    if (isFlagEnabled(cfg, roleId, "allowParallel")) {
+                        asyncTasks.put(roleId, CompletableFuture.supplyAsync(
+                                () -> router.dispatch(roleId, playerAction, recentHistory), pool));
+                    } else {
+                        results.put(roleId, router.dispatch(roleId, playerAction, recentHistory));
+                    }
+                }
+                for (var entry : asyncTasks.entrySet()) {
+                    results.put(entry.getKey(), entry.getValue().join());
                 }
             }
 
-            for (var entry : asyncTasks.entrySet()) {
-                results.put(entry.getKey(), entry.getValue().join());
-            }
-
-            // 2. Формируем компактную сводку для Рассказчика (на английском для экономии токенов)
+            // Формируем запрос для Рассказчика (на английском для экономии токенов)
             StringBuilder narratorInput = new StringBuilder();
             narratorInput.append("[PLAYER ACTION]\n").append(playerAction).append("\n");
 
@@ -2443,7 +2512,6 @@ public class TurnPipeline {
                 }
             }
 
-            // 3. Финальное слово Рассказчика
             Reply narratorReply = router.dispatch("narrator", narratorInput.toString(), recentHistory);
             results.put("narrator", narratorReply);
             return results;
@@ -2452,6 +2520,10 @@ public class TurnPipeline {
         } finally {
             busy.set(false);
         }
+    }
+
+    private boolean isNarratorAutonomous(Map<String, Object> allCfg) {
+        return isFlagEnabled(allCfg, "narrator", "autonomous");
     }
 
     @SuppressWarnings("unchecked")
@@ -2464,9 +2536,9 @@ public class TurnPipeline {
         return pOk || fOk;
     }
 
-    private boolean isParallelAllowed(Map<String, Object> allCfg, String roleId) {
+    private boolean isFlagEnabled(Map<String, Object> allCfg, String roleId, String flagName) {
         if (!(allCfg.get(roleId) instanceof Map<?, ?> roleMap)) return false;
-        return Boolean.TRUE.equals(roleMap.get("allowParallel"));
+        return Boolean.TRUE.equals(roleMap.get(flagName));
     }
 
     public void shutdown() {
@@ -2538,6 +2610,173 @@ public record Reply(
 
     public static Reply failure(String errorCode, String errorMessage, long latencyMs) {
         return new Reply(false, "", errorCode, errorMessage, latencyMs);
+    }
+}
+
+```
+
+---
+## File: `src/main/java/org/maven/network/agents/format/ReplyCleaner.java`
+```java
+package org.maven.network.agents.format;
+
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Очищает сырой текст веб-страницы от служебного мусора браузера и извлекает JSON-теги (с учётом 1 уровня вложенности)
+ */
+public final class ReplyCleaner {
+    private static final List<String> LABEL_KEYS = List.of("title", "name", "id", "key", "type");
+
+    private ReplyCleaner() {}
+
+    public record Cleaned(String narrative, List<Map<String, String>> tags) {}
+
+    public static Cleaned cleanAndExtract(String rawText, ObjectMapper mapper) {
+        if (rawText == null || rawText.isBlank()) {
+            return new Cleaned("", List.of());
+        }
+
+        String text = rawText.replace("\r\n", "\n");
+
+        // 1. Убираем служебную шапку Google AI Mode
+        text = text.replaceFirst("^Ответ в режиме ИИ,\\s*исходный запрос:\\s*\"[^\"]*\"\\s*", "");
+        text = text.replaceFirst("^AI Overview,\\s*original query:\\s*\"[^\"]*\"\\s*", "");
+
+        // 2. Убираем служебный подвал страницы
+        for (String marker : List.of(
+                "\nПоказать ещё",
+                "\nПерейти к предыдущему запросу",
+                "\nЗадайте вопрос",
+                "\nAsk anything",
+                "\nСоздать общедоступную ссылку"
+        )) {
+            int idx = text.indexOf(marker);
+            if (idx >= 0) text = text.substring(0, idx);
+        }
+
+        // 3. Извлекаем все JSON-объекты {...} и превращаем их в теги
+        List<Map<String, String>> tags = new ArrayList<>();
+        String withoutJson = stripAndCollectJsonObjects(text, mapper, tags);
+
+        // 4. Убираем остатки кодовых обёрток и сжимаем лишние пустые строки
+        String cleanNarrative = withoutJson
+                .replaceAll("(?im)^```(?:json)?\\s*$", "")
+                .replaceAll("(?im)^json\\s*$", "")
+                .replaceAll("(?im)^(?:Копировать код|Copy code)\\s*$", "")
+                .replaceAll("[ \\t]+\\n", "\n")
+                .replaceAll("\\n{3,}", "\n\n")
+                .trim();
+
+        return new Cleaned(cleanNarrative, tags);
+    }
+
+    private static String stripAndCollectJsonObjects(String src, ObjectMapper mapper, List<Map<String, String>> tags) {
+        StringBuilder out = new StringBuilder();
+        int i = 0;
+        while (i < src.length()) {
+            int start = src.indexOf('{', i);
+            if (start < 0) {
+                out.append(src, i, src.length());
+                break;
+            }
+            int end = findMatchingBrace(src, start);
+            if (end > start) {
+                String candidate = src.substring(start, end + 1);
+                if (tryExtractJson(candidate, mapper, tags)) {
+                    out.append(src, i, start);
+                    i = end + 1;
+                    continue;
+                }
+            }
+            out.append(src, i, start + 1);
+            i = start + 1;
+        }
+        return out.toString();
+    }
+
+    private static int findMatchingBrace(String s, int openPos) {
+        int depth = 0;
+        boolean inString = false;
+        boolean escaped = false;
+        for (int i = openPos; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (escaped) { escaped = false; continue; }
+            if (c == '\\' && inString) { escaped = true; continue; }
+            if (c == '"') { inString = !inString; continue; }
+            if (!inString) {
+                if (c == '{') depth++;
+                else if (c == '}') {
+                    depth--;
+                    if (depth == 0) return i;
+                }
+            }
+        }
+        return -1;
+    }
+
+    private static boolean tryExtractJson(String jsonStr, ObjectMapper mapper, List<Map<String, String>> out) {
+        try {
+            JsonNode node = mapper.readTree(jsonStr);
+            if (!node.isObject() || node.isEmpty()) return false;
+
+            node.properties().forEach(entry -> {
+                String key = entry.getKey();
+                JsonNode valNode = entry.getValue();
+
+                if (valNode.isArray() && !valNode.isEmpty()) {
+                    expandArrayOneLevel(key, valNode, out);
+                } else {
+                    String val = valNode.isValueNode() ? valNode.asString("") : valNode.toPrettyString();
+                    out.add(makeTag(key, val));
+                }
+            });
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private static void expandArrayOneLevel(String parentKey, JsonNode arrNode, List<Map<String, String>> out) {
+        boolean hasNamedObjects = true;
+        for (JsonNode item : arrNode) {
+            if (!item.isObject() || extractSemanticLabel(item).isBlank()) {
+                hasNamedObjects = false;
+                break;
+            }
+        }
+
+        if (hasNamedObjects) {
+            for (JsonNode item : arrNode) {
+                String subLabel = extractSemanticLabel(item);
+                out.add(makeTag(parentKey + ": " + subLabel, item.toPrettyString()));
+            }
+        } else {
+            out.add(makeTag(parentKey + " (" + arrNode.size() + ")", arrNode.toPrettyString()));
+        }
+    }
+
+    private static String extractSemanticLabel(JsonNode obj) {
+        for (String candidateKey : LABEL_KEYS) {
+            JsonNode v = obj.get(candidateKey);
+            if (v != null && v.isValueNode() && !v.asString("").isBlank()) {
+                return v.asString("").trim();
+            }
+        }
+        return "";
+    }
+
+    private static Map<String, String> makeTag(String label, String detail) {
+        Map<String, String> tag = new LinkedHashMap<>();
+        tag.put("label", label);
+        tag.put("detail", detail);
+        return tag;
     }
 }
 

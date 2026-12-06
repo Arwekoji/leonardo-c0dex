@@ -1881,7 +1881,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     crownBtns.forEach(btn => btn.addEventListener('click', () => openOverlay(btn.dataset.overlay)));
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && activeOverlayKey) closeOverlay(true); });
 
     document.querySelectorAll('.panel-tabs').forEach(bar => {
         bar.querySelectorAll('.tab-btn').forEach(btn => {
@@ -1924,6 +1923,116 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (drawerArrow) drawerArrow.textContent = open ? '▼ Лог агентов' : '▲ Лог агентов';
     });
 
+    const tagTooltip = document.createElement('div');
+    tagTooltip.className = 'msg-tag-tooltip';
+    document.body.appendChild(tagTooltip);
+    let pinnedTagEl = null;
+
+    function positionTooltip(chip) {
+        const rect = chip.getBoundingClientRect();
+        tagTooltip.style.left = Math.max(8, Math.min(rect.left, window.innerWidth - 436)) + 'px';
+        const topAbove = rect.top - tagTooltip.offsetHeight - 6;
+        tagTooltip.style.top = (topAbove >= 8 ? topAbove : Math.min(rect.bottom + 6, window.innerHeight - tagTooltip.offsetHeight - 8)) + 'px';
+    }
+
+    function unpinTagTooltip() {
+        if (pinnedTagEl) {
+            pinnedTagEl.classList.remove('pinned');
+            pinnedTagEl = null;
+        }
+        tagTooltip.classList.remove('pinned');
+        tagTooltip.style.display = 'none';
+    }
+
+    document.addEventListener('click', (e) => {
+        if (pinnedTagEl && !tagTooltip.contains(e.target) && e.target !== pinnedTagEl) {
+            unpinTagTooltip();
+        }
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            if (pinnedTagEl) unpinTagTooltip();
+            else if (activeOverlayKey) closeOverlay(true);
+        }
+    });
+
+    function formatMarkdownSafe(rawText) {
+        const div = document.createElement('div');
+        div.textContent = rawText;
+        const escaped = div.innerHTML;
+
+        return escaped
+            .split('\n')
+            .map(line => {
+                const trimmed = line.trim();
+                if (trimmed.startsWith('### ') || trimmed.startsWith('#### ')) {
+                    return `<h4>${trimmed.replace(/^#{3,4}\s+/, '')}</h4>`;
+                }
+                if (trimmed.startsWith('## ') || trimmed.startsWith('# ')) {
+                    return `<h3>${trimmed.replace(/^#{1,2}\s+/, '')}</h3>`;
+                }
+                return line;
+            })
+            .join('\n')
+            .replace(/`([^`]+)`/g, '<code>$1</code>')
+            .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+            .replace(/\*([^*]+)\*/g, '<em>$1</em>')
+            .replace(/\n{3,}/g, '\n\n');
+    }
+
+    function appendChatMsg(cls, text, tags = []) {
+        const stream = document.getElementById('chatStream');
+        if (!stream || (!text && (!tags || tags.length === 0))) return;
+        const div = document.createElement('div');
+        div.className = `msg ${cls}`;
+
+        if (text) {
+            const bodyEl = document.createElement('div');
+            bodyEl.innerHTML = formatMarkdownSafe(text);
+            div.appendChild(bodyEl);
+        }
+
+        if (Array.isArray(tags) && tags.length > 0) {
+            const bar = document.createElement('div');
+            bar.className = 'msg-tags-bar';
+            tags.forEach(t => {
+                const chip = document.createElement('span');
+                chip.className = 'msg-json-tag';
+                chip.textContent = t.label || 'JSON';
+
+                chip.addEventListener('mouseenter', () => {
+                    if (pinnedTagEl) return;
+                    tagTooltip.textContent = t.detail || '';
+                    tagTooltip.style.display = 'block';
+                    positionTooltip(chip);
+                });
+                chip.addEventListener('mouseleave', () => {
+                    if (!pinnedTagEl) tagTooltip.style.display = 'none';
+                });
+                chip.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    if (pinnedTagEl === chip) {
+                        unpinTagTooltip();
+                        return;
+                    }
+                    unpinTagTooltip();
+                    pinnedTagEl = chip;
+                    chip.classList.add('pinned');
+                    tagTooltip.classList.add('pinned');
+                    tagTooltip.textContent = t.detail || '';
+                    tagTooltip.style.display = 'block';
+                    positionTooltip(chip);
+                });
+                bar.appendChild(chip);
+            });
+            div.appendChild(bar);
+        }
+
+        stream.appendChild(div);
+        stream.scrollTop = stream.scrollHeight;
+    }
+
     const userInput = document.getElementById('userInput');
     const sendTurn = () => {
         const text = userInput.value.trim();
@@ -1932,7 +2041,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             userInput.value = '';
         }
     };
-
     document.getElementById('sendBtn')?.addEventListener('click', sendTurn);
     userInput?.addEventListener('keydown', (e) => { if (e.key === 'Enter') sendTurn(); });
 
@@ -1944,16 +2052,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
     DataStore.on('net:status', ({ state, text }) => updateNetUi(state, text));
 
-    function appendChatMsg(cls, text) {
-        const stream = document.getElementById('chatStream');
-        if (!stream || !text) return;
-        const div = document.createElement('div');
-        div.className = `msg ${cls}`;
-        div.textContent = text;
-        stream.appendChild(div);
-        stream.scrollTop = stream.scrollHeight;
-    }
-
     await ThemeLoader.initSavedTheme();
     DiceTrayWidget.init();
     await CoreNetwork.connect({
@@ -1964,9 +2062,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                 if (clock) clock.textContent = `Ход #${packet.worldVersion} • ${packet.status === 'BUSY' ? 'Оркестр работает...' : 'Ожидание игрока'}`;
             } else if (packet.event === 'STATE_UPDATE' && packet.payload) {
                 const res = typeof packet.payload === 'string' ? JSON.parse(packet.payload) : packet.payload;
-                appendChatMsg('narrator', res.narrator);
-            }
-            else if (packet.event === 'ERROR' && packet.payload) {
+                appendChatMsg('narrator', res.narrator, res.tags || []);
+            } else if (packet.event === 'ERROR' && packet.payload) {
                 appendChatMsg('system-note', `⚠️ Сбой оркестра: ${packet.payload}`);
             }
         }
@@ -1986,6 +2083,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     }
 });
+
 
 ```
 
@@ -2502,11 +2600,43 @@ document.addEventListener('DOMContentLoaded', async () => {
 }
 
 .msg {
-    line-height: 1.55;
+    line-height: 1.58;
     font-family: var(--font-serif);
     font-size: 15px;
     padding: 10px 14px;
     border-radius: var(--radius-panel);
+    white-space: pre-wrap;
+    word-wrap: break-word;
+}
+
+.msg code {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    background: var(--bg-panel-alt);
+    padding: 1px 4px;
+    border-radius: 3px;
+    border: 1px solid rgba(0, 0, 0, 0.12);
+}
+
+.msg h3,
+.msg h4 {
+    font-family: var(--font-serif);
+    color: var(--ink-main);
+    margin: 8px 0 4px 0;
+    line-height: 1.3;
+    border-bottom: 1px dashed rgba(92, 70, 50, 0.25);
+    padding-bottom: 2px;
+}
+
+.msg h3 { font-size: 16.5px; }
+.msg h4 { font-size: 15px; }
+
+.msg p {
+    margin: 0 0 8px 0;
+}
+
+.msg p:last-child {
+    margin-bottom: 0;
 }
 
 .msg.narrator {
@@ -2529,6 +2659,76 @@ document.addEventListener('DOMContentLoaded', async () => {
     background: var(--bg-drawer);
     border: 1px dashed var(--col-raph);
     color: var(--col-raph);
+}
+
+/* СТРОКА JSON-ТЕГОВ ПОД СООБЩЕНИЕМ (В ОДНУ ЛИНИЮ, НЕАКЦЕНТИРОВАННАЯ) */
+.msg-tags-bar {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 5px;
+    margin-top: 7px;
+    padding-top: 5px;
+    border-top: 1px dashed rgba(92, 70, 50, 0.25);
+    overflow-x: auto;
+    scrollbar-width: none;
+    white-space: nowrap;
+}
+
+.msg-tags-bar::-webkit-scrollbar {
+    display: none;
+}
+
+.msg-json-tag {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 6px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    line-height: 1.35;
+    color: var(--ink-muted);
+    background: rgba(0, 0, 0, 0.03);
+    border: 1px solid rgba(92, 70, 50, 0.28);
+    border-radius: 3px;
+    cursor: pointer;
+    flex-shrink: 0;
+    user-select: none;
+    transition: color 0.15s, border-color 0.15s, background 0.15s;
+}
+
+.msg-json-tag:hover,
+.msg-json-tag.pinned {
+    color: var(--ink-main);
+    border-color: var(--border-ink);
+    background: var(--bg-panel-alt);
+}
+
+.msg-tag-tooltip {
+    display: none;
+    position: fixed;
+    max-width: 420px;
+    max-height: 280px;
+    overflow-y: auto;
+    padding: 8px 11px;
+    background: var(--bg-panel);
+    color: var(--ink-main);
+    border: var(--border-heavy);
+    border-radius: var(--radius-panel);
+    box-shadow: var(--shadow-panel);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1.45;
+    white-space: pre-wrap;
+    word-break: break-word;
+    z-index: 200;
+    pointer-events: none;
+    user-select: text;
+}
+
+.msg-tag-tooltip.pinned {
+    pointer-events: auto;
+    border-color: var(--col-leo);
 }
 
 .input-area,
@@ -3796,9 +3996,19 @@ const AgentsRow = (() => {
         rowEl.querySelector('.agent-role-badge').textContent = roleMeta.badge;
         updateHeader(rowEl, roleMeta, roleState);
 
-        const parallelChk = rowEl.querySelector('.inp-parallel');
-        parallelChk.checked = Boolean(roleState.allowParallel);
-        parallelChk.addEventListener('change', () => { roleState.allowParallel = parallelChk.checked; onDirty(); });
+        const isNarrator = roleMeta.id === 'narrator';
+        const modeLabel = rowEl.querySelector('.banner-parallel-toggle');
+        const modeChk = rowEl.querySelector('.inp-parallel');
+
+        if (isNarrator) {
+            modeLabel.title = 'Автономный режим: Рассказчик отвечает сразу, не запуская и не ожидая других агентов';
+            modeLabel.querySelector('span:last-child').textContent = 'Автономно';
+            modeChk.checked = Boolean(roleState.autonomous);
+            modeChk.addEventListener('change', () => { roleState.autonomous = modeChk.checked; onDirty(); });
+        } else {
+            modeChk.checked = Boolean(roleState.allowParallel);
+            modeChk.addEventListener('change', () => { roleState.allowParallel = modeChk.checked; onDirty(); });
+        }
 
         ['primary', 'fallback'].forEach(slot => {
             const chData = roleState[slot];
