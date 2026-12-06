@@ -14,7 +14,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Конвейер игрового хода: аналитики (Механик, Режиссёр, Критик) -> Рассказчик
+ * Конвейер игрового хода: аналитики (Механик, Режиссёр, Критик) -> Рассказчик (или автономный режим)
  */
 public class TurnPipeline {
     private static final List<String> SUPPORT_ROLES = List.of("mechanic", "director", "critic");
@@ -35,9 +35,6 @@ public class TurnPipeline {
         return busy.get();
     }
 
-    /**
-     * Выполняет полный цикл обработки хода игрока
-     */
     public Map<String, Reply> runTurn(String playerAction, List<String> recentHistory) {
         if (!busy.compareAndSet(false, true)) {
             return Map.of("narrator", Reply.failure("PIPELINE_BUSY", "Оркестр уже обрабатывает предыдущий ход", 0));
@@ -46,26 +43,25 @@ public class TurnPipeline {
         try {
             Map<String, Object> cfg = AgentsService.getConfigSnapshot(agentsPath, mapper);
             Map<String, Reply> results = new LinkedHashMap<>();
-            Map<String, CompletableFuture<Reply>> asyncTasks = new LinkedHashMap<>();
 
-            // 1. Запускаем вспомогательные роли (параллельно или последовательно по настройке)
-            for (String roleId : SUPPORT_ROLES) {
-                if (!isRoleActive(cfg, roleId)) continue;
-                boolean parallel = isParallelAllowed(cfg, roleId);
-
-                if (parallel) {
-                    asyncTasks.put(roleId, CompletableFuture.supplyAsync(
-                            () -> router.dispatch(roleId, playerAction, recentHistory), pool));
-                } else {
-                    results.put(roleId, router.dispatch(roleId, playerAction, recentHistory));
+            // Если у Рассказчика включён автономный режим — пропускаем запуск и ожидание вторичных агентов
+            if (!isNarratorAutonomous(cfg)) {
+                Map<String, CompletableFuture<Reply>> asyncTasks = new LinkedHashMap<>();
+                for (String roleId : SUPPORT_ROLES) {
+                    if (!isRoleActive(cfg, roleId)) continue;
+                    if (isFlagEnabled(cfg, roleId, "allowParallel")) {
+                        asyncTasks.put(roleId, CompletableFuture.supplyAsync(
+                                () -> router.dispatch(roleId, playerAction, recentHistory), pool));
+                    } else {
+                        results.put(roleId, router.dispatch(roleId, playerAction, recentHistory));
+                    }
+                }
+                for (var entry : asyncTasks.entrySet()) {
+                    results.put(entry.getKey(), entry.getValue().join());
                 }
             }
 
-            for (var entry : asyncTasks.entrySet()) {
-                results.put(entry.getKey(), entry.getValue().join());
-            }
-
-            // 2. Формируем компактную сводку для Рассказчика (на английском для экономии токенов)
+            // Формируем запрос для Рассказчика (на английском для экономии токенов)
             StringBuilder narratorInput = new StringBuilder();
             narratorInput.append("[PLAYER ACTION]\n").append(playerAction).append("\n");
 
@@ -76,7 +72,6 @@ public class TurnPipeline {
                 }
             }
 
-            // 3. Финальное слово Рассказчика
             Reply narratorReply = router.dispatch("narrator", narratorInput.toString(), recentHistory);
             results.put("narrator", narratorReply);
             return results;
@@ -85,6 +80,10 @@ public class TurnPipeline {
         } finally {
             busy.set(false);
         }
+    }
+
+    private boolean isNarratorAutonomous(Map<String, Object> allCfg) {
+        return isFlagEnabled(allCfg, "narrator", "autonomous");
     }
 
     @SuppressWarnings("unchecked")
@@ -97,9 +96,9 @@ public class TurnPipeline {
         return pOk || fOk;
     }
 
-    private boolean isParallelAllowed(Map<String, Object> allCfg, String roleId) {
+    private boolean isFlagEnabled(Map<String, Object> allCfg, String roleId, String flagName) {
         if (!(allCfg.get(roleId) instanceof Map<?, ?> roleMap)) return false;
-        return Boolean.TRUE.equals(roleMap.get("allowParallel"));
+        return Boolean.TRUE.equals(roleMap.get(flagName));
     }
 
     public void shutdown() {

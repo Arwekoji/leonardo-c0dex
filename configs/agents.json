@@ -21,7 +21,7 @@
       "customHeaders" : "",
       "localEndpoint" : "http://127.0.0.1:11434",
       "localModel" : "",
-      "cooldownSec" : 28,
+      "cooldownSec" : 0,
       "maxMessagesBeforeReset" : 0,
       "systemPrompt" : "",
       "injectPromptOnFirstMsg" : true,
@@ -51,7 +51,8 @@
       "maxMessagesBeforeReset" : 0,
       "systemPrompt" : "",
       "injectPromptOnFirstMsg" : true
-    }
+    },
+    "autonomous" : true
   },
   "mechanic" : {
     "allowParallel" : true,

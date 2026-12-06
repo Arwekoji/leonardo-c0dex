@@ -62,9 +62,19 @@ const AgentsRow = (() => {
         rowEl.querySelector('.agent-role-badge').textContent = roleMeta.badge;
         updateHeader(rowEl, roleMeta, roleState);
 
-        const parallelChk = rowEl.querySelector('.inp-parallel');
-        parallelChk.checked = Boolean(roleState.allowParallel);
-        parallelChk.addEventListener('change', () => { roleState.allowParallel = parallelChk.checked; onDirty(); });
+        const isNarrator = roleMeta.id === 'narrator';
+        const modeLabel = rowEl.querySelector('.banner-parallel-toggle');
+        const modeChk = rowEl.querySelector('.inp-parallel');
+
+        if (isNarrator) {
+            modeLabel.title = 'Автономный режим: Рассказчик отвечает сразу, не запуская и не ожидая других агентов';
+            modeLabel.querySelector('span:last-child').textContent = 'Автономно';
+            modeChk.checked = Boolean(roleState.autonomous);
+            modeChk.addEventListener('change', () => { roleState.autonomous = modeChk.checked; onDirty(); });
+        } else {
+            modeChk.checked = Boolean(roleState.allowParallel);
+            modeChk.addEventListener('change', () => { roleState.allowParallel = modeChk.checked; onDirty(); });
+        }
 
         ['primary', 'fallback'].forEach(slot => {
             const chData = roleState[slot];

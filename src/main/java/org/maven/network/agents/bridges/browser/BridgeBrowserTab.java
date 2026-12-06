@@ -19,12 +19,65 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Мост управления внешней вкладкой браузера через WebSocket CDP (Runtime.evaluate)
+ * Мост управления внешней вкладкой браузера через WebSocket CDP (клонирование и очистка DOM)
  */
 public class BridgeBrowserTab implements Bridge {
     private final HttpClient httpClient = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
     private final ObjectMapper mapper;
     private final AtomicInteger cmdSeq = new AtomicInteger(1);
+
+    private static final String EXTRACT_DOM_JS = """
+            (() => {
+              const isActionNode = (el) => el && el.innerText && el.innerText.includes('[PLAYER ACTION]');
+
+              const findLastReplyContainer = () => {
+                const std = document.querySelectorAll('message-content, [data-message-author-role="assistant"], .ds-markdown, .prose');
+                if (std.length) return std[std.length - 1];
+
+                // Для Google AI Mode / универсальных страниц: ищем последний блок после последнего [PLAYER ACTION]
+                const allBlocks = Array.from(document.querySelectorAll('div, section, article'));
+                let lastPromptBlock = null;
+                for (const el of allBlocks) {
+                  if (isActionNode(el) && el.innerText.length < 4000) {
+                    lastPromptBlock = el;
+                  }
+                }
+                if (lastPromptBlock) {
+                  let sib = lastPromptBlock.nextElementSibling;
+                  while (sib && !(sib.innerText || '').trim()) sib = sib.nextElementSibling;
+                  if (sib && !isActionNode(sib)) return sib;
+                  if (lastPromptBlock.parentElement) return lastPromptBlock.parentElement;
+                }
+                return document.body;
+              };
+
+              const clone = findLastReplyContainer().cloneNode(true);
+              clone.querySelectorAll('button, svg, [role="button"], style, script, nav, header, footer, textarea, [contenteditable="true"]').forEach(n => n.remove());
+
+              const codeBlocks = [];
+              clone.querySelectorAll('pre').forEach(pre => {
+                const codeEl = pre.querySelector('code') || pre;
+                const rawCode = (codeEl.innerText || '').trim();
+                if (rawCode) codeBlocks.push('\\n```json\\n' + rawCode + '\\n```\\n');
+                pre.remove();
+              });
+
+              // Сохраняем структуру заголовков, абзацев и списков перед снятием текста
+              clone.querySelectorAll('h1, h2, h3, h4').forEach(h => {
+                const lvl = '#'.repeat(Number(h.tagName[1]) || 2);
+                h.textContent = '\\n\\n' + lvl + ' ' + h.textContent.trim() + '\\n';
+              });
+              clone.querySelectorAll('li').forEach(li => {
+                li.textContent = '\\n• ' + li.textContent.trim();
+              });
+              clone.querySelectorAll('p, blockquote, tr').forEach(p => {
+                p.appendChild(document.createTextNode('\\n\\n'));
+              });
+
+              const cleanText = (clone.innerText || '').trim();
+              return cleanText + (codeBlocks.length ? '\\n' + codeBlocks.join('\\n') : '');
+            })()
+            """;
 
     public BridgeBrowserTab(ObjectMapper mapper) {
         this.mapper = mapper;
@@ -47,7 +100,6 @@ public class BridgeBrowserTab implements Bridge {
             String payloadText = prompt.buildMergedMessage();
             String escapedText = mapper.writeValueAsString(payloadText);
 
-            // Универсальный скрипт вставки запроса в поле ввода веб-чата (Gemini, ChatGPT, DeepSeek, Claude, Qwen)
             String injectJs = """
                     (() => {
                       const el = document.querySelector('div[contenteditable="true"][role="textbox"], div[contenteditable="true"], textarea');
@@ -70,7 +122,7 @@ public class BridgeBrowserTab implements Bridge {
                     })()
                     """.formatted(escapedText, escapedText, escapedText);
 
-            String baselineBody = evalCdp(wsUrl, "(document.body.innerText || '').trim()");
+            String baselineDom = evalCdp(wsUrl, EXTRACT_DOM_JS);
 
             String injectRes = evalCdp(wsUrl, injectJs);
             if ("NO_INPUT".equals(injectRes)) {
@@ -78,13 +130,12 @@ public class BridgeBrowserTab implements Bridge {
                 return Reply.failure("DOM_MISSING", "Поле ввода не найдено на странице вкладки", ms);
             }
 
-            // Ожидание появления и стабилизации нового ответа после нашего запроса (до 90 секунд)
             String prevText = "";
             int stableTicks = 0;
             for (int i = 0; i < 90; i++) {
                 Thread.sleep(1000);
-                String fullBody = evalCdp(wsUrl, "(document.body.innerText || '').trim()");
-                String current = extractNewReply(fullBody, baselineBody, payloadText);
+                String fullDom = evalCdp(wsUrl, EXTRACT_DOM_JS);
+                String current = sliceNewReply(fullDom, baselineDom, payloadText);
 
                 if (!current.isBlank() && current.equals(prevText)) {
                     if (++stableTicks >= 2) {
@@ -108,21 +159,16 @@ public class BridgeBrowserTab implements Bridge {
         }
     }
 
-    private String extractNewReply(String fullBody, String baselineBody, String sentPrompt) {
-        if (fullBody == null || fullBody.isBlank()) return "";
-        String tail = fullBody;
-        int promptPos = fullBody.lastIndexOf(sentPrompt.trim());
+    private String sliceNewReply(String fullDom, String baselineDom, String sentPrompt) {
+        if (fullDom == null || fullDom.isBlank()) return "";
+        int promptPos = fullDom.lastIndexOf(sentPrompt.trim());
         if (promptPos >= 0) {
-            tail = fullBody.substring(promptPos + sentPrompt.trim().length());
-        } else if (baselineBody != null && !baselineBody.isBlank() && fullBody.length() > baselineBody.length()) {
-            tail = fullBody.substring(baselineBody.length());
+            return fullDom.substring(promptPos + sentPrompt.trim().length()).trim();
         }
-
-        for (String footerMarker : List.of("\nЗадайте вопрос", "\nAsk anything", "\nMessage ", "\nОтправить")) {
-            int cut = tail.indexOf(footerMarker);
-            if (cut >= 0) tail = tail.substring(0, cut);
+        if (baselineDom != null && !baselineDom.isBlank() && fullDom.equals(baselineDom)) {
+            return "";
         }
-        return tail.trim();
+        return fullDom.trim();
     }
 
     @SuppressWarnings("unchecked")

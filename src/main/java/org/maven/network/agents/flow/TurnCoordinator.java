@@ -8,12 +8,14 @@ import org.maven.network.agents.bridges.api.BridgeHttpApi;
 import org.maven.network.agents.bridges.browser.BridgeBrowserTab;
 import org.maven.network.agents.bridges.local.BridgeLocalNet;
 import org.maven.network.agents.format.Reply;
+import org.maven.network.agents.format.ReplyCleaner;
 import org.maven.network.client.format.Packet;
 import org.maven.network.client.format.Session;
 import org.maven.network.client.gateway.socket.SocketGateway;
 import org.maven.util.design.writer.WriterConsole;
 import tools.jackson.databind.ObjectMapper;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -27,11 +29,13 @@ public class TurnCoordinator {
     private final TurnPipeline pipeline;
     private final SocketGateway gateway;
     private final World world;
+    private final ObjectMapper mapper;
     private final List<String> recentHistory = new CopyOnWriteArrayList<>();
 
     public TurnCoordinator(ConfigManager configManager, SocketGateway gateway, World world, ObjectMapper mapper) {
         this.gateway = gateway;
         this.world = world;
+        this.mapper = mapper;
 
         var agentsPath = configManager.getSettings().storage().dirAgents();
         Map<String, Bridge> bridges = Map.of(
@@ -77,8 +81,19 @@ public class TurnCoordinator {
             Reply narrator = replies.get("narrator");
 
             if (narrator != null && narrator.ok()) {
+                var cleanedNarrator = ReplyCleaner.cleanAndExtract(narrator.text(), mapper);
+                List<Map<String, String>> allTags = new ArrayList<>(cleanedNarrator.tags());
+
+                extractNotes(replies).forEach((role, noteText) -> {
+                    var cleanedNote = ReplyCleaner.cleanAndExtract(noteText, mapper);
+                    allTags.addAll(cleanedNote.tags());
+                    if (!cleanedNote.narrative().isBlank()) {
+                        allTags.add(Map.of("label", role, "detail", cleanedNote.narrative()));
+                    }
+                });
+
                 recentHistory.add("Player: " + actionText);
-                recentHistory.add("Narrator: " + narrator.text());
+                recentHistory.add("Narrator: " + cleanedNarrator.narrative());
                 while (recentHistory.size() > 16) {
                     recentHistory.removeFirst();
                 }
@@ -88,8 +103,8 @@ public class TurnCoordinator {
                         "turn", nextTurn,
                         "actorId", sourceId,
                         "playerAction", actionText,
-                        "narrator", narrator.text(),
-                        "notes", extractNotes(replies)
+                        "narrator", cleanedNarrator.narrative(),
+                        "tags", allTags
                 );
                 gateway.broadcast(Packet.FromServer.message(
                         nextTurn, EntityId.WORLD_MAIN, Packet.FromServer.Event.STATE_UPDATE, resultPayload, new AtomicBoolean(false)
