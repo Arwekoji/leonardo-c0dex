@@ -2,7 +2,7 @@
 
     <div class="acc-section" id="accStyle">
         <button class="acc-header" type="button">
-            <span><span class="acc-arrow">▸</span> Визуальный стиль</span>
+            <span><span class="acc-arrow">▸</span> Графика</span>
             <span class="acc-summary" id="accStyleSummary">Кодекс Леонардо (TL3)</span>
         </button>
         <div class="acc-body">
@@ -26,11 +26,35 @@
                 <button type="button" class="send-btn style-confirm-btn" id="btnConfirmStyle" disabled>✔ Подтвердить</button>
             </div>
 
-            <label class="toggle-row" title="Переключиться на интерфейс для мобильных устройств">
-                <input type="checkbox" class="toggle-input" id="cfgMobileModeToggle">
-                <span class="toggle-pill"></span>
-                <span>Мобильная версия интерфейса</span>
-            </label>
+            <div class="graphics-grid-row">
+                <div class="gfx-box">
+                    <span class="gfx-lbl">Размер шрифта</span>
+                    <div class="font-spinner-square" title="Модификатор размера всех шрифтов (80% – 150%)">
+                        <button type="button" id="btnFontUp">▲</button>
+                        <span id="lblFontScale">100%</span>
+                        <button type="button" id="btnFontDown">▼</button>
+                    </div>
+                </div>
+
+                <div class="gfx-box">
+                    <label class="gfx-lbl" for="inpChatDomLimit">Число сообщений в чате (мин. 10)</label>
+                    <input type="text" inputmode="numeric" class="mini-input gfx-num-input" id="inpChatDomLimit" value="20" maxlength="4">
+                </div>
+            </div>
+
+            <div class="graphics-toggles-row">
+                <label class="toggle-row" title="Всегда разворачивать окно на максимальный размер экрана">
+                    <input type="checkbox" class="toggle-input" id="cfgFullscreenToggle" checked>
+                    <span class="toggle-pill"></span>
+                    <span>Полноэкранный режим</span>
+                </label>
+
+                <label class="toggle-row" title="Переключиться на интерфейс для мобильных устройств">
+                    <input type="checkbox" class="toggle-input" id="cfgMobileModeToggle">
+                    <span class="toggle-pill"></span>
+                    <span>Мобильная версия интерфейса</span>
+                </label>
+            </div>
         </div>
     </div>
 

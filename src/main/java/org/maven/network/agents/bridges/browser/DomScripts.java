@@ -73,6 +73,13 @@ final class DomScripts {
                     if (tag === 'STRONG' || tag === 'B') { const t = kids().trim(); return t ? ' **' + t + '** ' : ''; }
                     if (tag === 'EM' || tag === 'I') { const t = kids().trim(); return t ? ' *' + t + '* ' : ''; }
                     if (tag === 'CODE') { const t = kids().trim(); return t ? ' `' + t + '` ' : ''; }
+                    if (tag === 'A') {
+                      const href = (el.getAttribute('href') || '').trim();
+                      const label = kids().replace(/\\s+/g, ' ').trim();
+                      if (!href || href.startsWith('javascript:')) return label;
+                      const cleanTitle = label && !label.startsWith('http') ? label : href.replace(/^https?:\\/\\/(www\\.)?/, '').split(/[/?#]/)[0];
+                      return ' [' + cleanTitle + '](' + href + ') ';
+                    }
                     if (/^H[1-4]$/.test(tag)) {
                       const t = kids().trim();
                       return t ? '\\n\\n' + '#'.repeat(Number(tag[1])) + ' ' + t + '\\n\\n' : '';
@@ -86,7 +93,7 @@ final class DomScripts {
                     }
                     if (tag === 'LI') {
                       const t = kids().trim();
-                      return t ? '  '.repeat(Math.max(0, depth - 1)) + '• ' + t + '\\n' : '';
+                      return t ? '\\n' + '  '.repeat(Math.max(0, depth - 1)) + '• ' + t + '\\n' : '';
                     }
                     if (tag === 'TR') {
                       const cells = Array.from(el.children).map(td => walk(td, depth).trim()).filter(Boolean);

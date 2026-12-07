@@ -31,6 +31,7 @@ const SettingsAgentsWidget = (() => {
             const orig = saveBtn.textContent;
             try {
                 await AgentsStore.saveAgents(agentsData);
+                CoreNetwork.send('SYNC_REQUEST', '', EntityId.WORLD_MAIN);
                 saveBtn.textContent = '✔ Сохранено';
                 setTimeout(() => { saveBtn.textContent = orig; }, 1200);
             } catch (_) {

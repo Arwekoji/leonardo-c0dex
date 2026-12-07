@@ -100,9 +100,10 @@ public final class NetworkRoutes {
                     old.ui().window().title(),
                     old.ui().window().width(),
                     old.ui().window().height(),
+                    old.ui().window().enableFullscreen(),
                     body.path("devMode").asBoolean(old.ui().window().enableDevMode())
             );
-            Ui updatedUi = new Ui(updatedWin, old.ui().defaultTheme(), old.ui().maxChatDomMessages());
+            Ui updatedUi = new Ui(updatedWin, old.ui().defaultTheme(), old.ui().maxChatDomMessages(), old.ui().fontScalePercent());
 
             configManager.setSettings(new Settings(updatedUi, old.logic(), updatedNet, old.storage()));
             configManager.saveSettingsFile();

@@ -39,7 +39,9 @@ const FileBridge = (() => {
                         serverIp: (parsed.serverIp || defaults.serverIp).trim(),
                         serverPort: String(parsed.serverPort || defaults.serverPort).trim(),
                         encryption: typeof parsed.encryption === 'boolean' ? parsed.encryption : true,
-                        maxChatDomMessages: Number(parsed.maxChatDomMessages) || 20,
+                        maxChatDomMessages: Math.max(10, Number(parsed.maxChatDomMessages) || 20),
+                        fontScalePercent: Number(parsed.fontScalePercent) || 100,
+                        enableFullscreen: typeof parsed.enableFullscreen === 'boolean' ? parsed.enableFullscreen : true,
                         browserLaunchAttempts: Number(parsed.browserLaunchAttempts) || 6,
                         browserLaunchIntervalMs: Number(parsed.browserLaunchIntervalMs) || 1200,
                         devMode: Boolean(parsed.devMode)

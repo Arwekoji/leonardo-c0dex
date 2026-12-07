@@ -119,6 +119,20 @@ document.addEventListener('DOMContentLoaded', async () => {
         ThemeLoader.commitTheme(list[(idx + 1) % list.length].id);
     });
 
+    document.getElementById('hankoSeal')?.addEventListener('click', () => {
+        if (typeof window.nativeExitApp === 'function') window.nativeExitApp();
+    });
+
+    let resizeTimer = null;
+    window.addEventListener('resize', () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => {
+            if (typeof window.nativeSaveWindowBounds === 'function') {
+                window.nativeSaveWindowBounds(JSON.stringify({ width: window.outerWidth, height: window.outerHeight }));
+            }
+        }, 500);
+    });
+
     document.querySelectorAll('.pacing-btn').forEach(btn => {
         btn.addEventListener('click', () => {
             document.querySelectorAll('.pacing-btn').forEach(b => b.classList.remove('active'));
@@ -143,6 +157,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     userInput?.addEventListener('input', autoResizeInput);
 
     const sendTurn = () => {
+        const sendBtn = document.getElementById('sendBtn');
+        if (sendBtn?.disabled) return;
+        const mode = ChatStatusController.getSelectedMode();
+        CoreActions.setPacing(mode.id);
+        if (mode.id === 'WORLD_PULSE') {
+            CoreActions.sendWorldPulse();
+            return;
+        }
         const text = userInput.value.trim();
         if (CoreActions.sendPlayerTurn(text)) {
             ChatHistory.append('player', text);
@@ -150,6 +172,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             autoResizeInput();
         }
     };
+
     document.getElementById('sendBtn')?.addEventListener('click', sendTurn);
     userInput?.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' && !e.shiftKey) {
@@ -169,12 +192,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     await ThemeLoader.initSavedTheme();
     DiceTrayWidget.init();
     ChatHistory.init();
+    ChatStatusController.init();
     await CoreNetwork.connect({
         onStatus: updateNetUi,
         onPacket: (packet) => {
             if (packet.event === 'STATUS') {
+                const isBusy = packet.status === 'BUSY';
+                ChatStatusController.setOrchestraBusy(isBusy);
                 const clock = document.getElementById('worldClock');
-                if (clock) clock.textContent = `Ход #${packet.worldVersion} • ${packet.status === 'BUSY' ? 'Оркестр работает...' : 'Ожидание игрока'}`;
+                if (clock) clock.textContent = `Ход #${packet.worldVersion} • ${isBusy ? 'Оркестр работает...' : 'Ожидание игрока'}`;
+            } else if (packet.event === 'AGENT_STATE' && packet.payload) {
+                const list = typeof packet.payload === 'string' ? JSON.parse(packet.payload) : packet.payload;
+                ChatStatusController.updateRoster(list);
             } else if (packet.event === 'SNAPSHOT' && packet.payload) {
                 const list = typeof packet.payload === 'string' ? JSON.parse(packet.payload) : packet.payload;
                 ChatHistory.loadSnapshot(list);
@@ -186,6 +215,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
         }
     });
+
+    ThemeLoader.applyFontScale(DataStore.state.netConfig.fontScalePercent);
 
     const openSettingsParam = new URLSearchParams(window.location.search).get('openSettings');
     if (openSettingsParam) {

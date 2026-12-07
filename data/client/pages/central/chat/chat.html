@@ -2,14 +2,19 @@
   <button type="button" class="chat-history-btn top-load-btn" id="btnLoadMoreChat" style="display:none;">▲ Прогрузить больше</button>
   <div class="chat-area" id="chatStream"></div>
   <button type="button" class="chat-history-btn bottom-clear-btn" id="btnClearChatCache" style="display:none;">▼ Вернуться вниз и стереть кэш</button>
+
+  <div class="narrator-presence-bar" id="narratorPresenceBar" style="display:none;">
+    <div class="presence-anim-track" id="presenceAnimTrack">
+      <span class="presence-anim-sprite" id="presenceAnimSprite">🛒</span>
+    </div>
+    <div class="presence-status-label" id="presenceStatusLabel">Пишет...</div>
+  </div>
 </div>
 
 <div class="status-band" id="statusBand">
   <div class="band-counters">
     <span id="drawerArrow">▲ Лог агентов</span>
-    <span class="badge-dot" id="badgeMech">Механик: 0</span>
-    <span class="badge-dot" id="badgeDir">Режиссёр: 0</span>
-    <span class="badge-dot" id="badgeCrit">Критик: 0</span>
+    <div class="agent-badges-list" id="agentStatusBadges"></div>
   </div>
   <div class="net-status-wrap">
     <span class="net-dot offline" id="netStatusDot"></span>
@@ -18,7 +23,7 @@
 </div>
 
 <div class="input-area">
-  <button class="tray-chip" id="inputTrayChip" title="Открыть лоток дайсов">🎲 <span id="trayChipCount">0</span></button>
+  <button type="button" class="mode-carousel-btn" id="btnInteractionMode" data-mode="FREE_ROAM" title="Нажмите для смены режима интеракции (применится при нажатии «Ход»)">Свободный</button>
   <textarea class="text-input" id="userInput" rows="1" placeholder="Опишите действие персонажа..."></textarea>
-  <button class="send-btn" id="sendBtn">Ход</button>
+  <button type="button" class="send-btn" id="sendBtn">Ход</button>
 </div>

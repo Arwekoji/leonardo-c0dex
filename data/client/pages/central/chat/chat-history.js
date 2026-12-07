@@ -68,6 +68,11 @@ const ChatHistory = (() => {
             .replace(/`([^`]+)`/g, '<code>$1</code>')
             .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
             .replace(/\*([^*]+)\*/g, '<em>$1</em>')
+            .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a class="chat-link" href="$2" target="_blank" rel="noopener noreferrer" title="$2">$1</a>')
+            .replace(/(^|[\s(>])(https?:\/\/[^\s<)]+)/g, (_, pfx, url) => {
+                const shortHost = url.replace(/^https?:\/\/(www\.)?/, '').split(/[/?#]/)[0];
+                return `${pfx}<a class="chat-link" href="${url}" target="_blank" rel="noopener noreferrer" title="${url}">${shortHost}</a>`;
+            })
             .replace(/\n{3,}/g, '\n\n');
 
         if (Array.isArray(codeBlocks)) {
@@ -83,9 +88,67 @@ const ChatHistory = (() => {
         html = html.replace(/<\/div>\n+([^\n<]{1,90})\n*/g, '</div><div class="code-footnote">$1</div>');
         return html;
     }
+
+    let narratorProfile = { name: 'Рассказчик', avatar: '', color: '' };
+
+    function setNarratorProfile(profile) {
+        if (!profile) return;
+        narratorProfile = {
+            name: profile.name || 'Рассказчик',
+            avatar: profile.avatar || '',
+            color: profile.color || ''
+        };
+        document.querySelectorAll('#chatStream .msg.narrator').forEach(msgEl => {
+            msgEl.style.borderLeftColor = narratorProfile.color || '';
+            const oldCard = msgEl.querySelector('.msg-agent-card');
+            if (oldCard) oldCard.replaceWith(buildAgentCard(narratorProfile));
+        });
+    }
+
+    function buildAgentCard(meta) {
+        const card = document.createElement('div');
+        card.className = 'msg-agent-card';
+
+        const frame = document.createElement('div');
+        frame.className = 'msg-agent-avatar';
+
+        const fallbackIcon = document.createElement('span');
+        fallbackIcon.textContent = '📜';
+        frame.appendChild(fallbackIcon);
+
+        const img = document.createElement('img');
+        img.style.cssText = 'width:100%;height:100%;object-fit:cover;display:none;';
+        img.onload = () => { img.style.display = 'block'; fallbackIcon.style.display = 'none'; };
+        img.onerror = () => { img.style.display = 'none'; fallbackIcon.style.display = 'inline'; };
+
+        const rawAv = (meta.avatar || '').trim();
+        if (rawAv) {
+            img.src = (rawAv.startsWith('data:') || rawAv.startsWith('http'))
+                ? rawAv : `/api/agent-avatar?customPath=${encodeURIComponent(rawAv)}`;
+        } else {
+            const themeId = DataStore.state.activeThemeId || 'tl03-medieval';
+            img.src = `/api/agent-avatar?theme=${encodeURIComponent(themeId)}&role=narrator&slot=primary`;
+        }
+        frame.appendChild(img);
+
+        const nameEl = document.createElement('div');
+        nameEl.className = 'msg-agent-name';
+        nameEl.textContent = meta.name || 'Рассказчик';
+        if (meta.color) nameEl.style.color = meta.color;
+
+        card.appendChild(frame);
+        card.appendChild(nameEl);
+        return card;
+    }
+
     function buildMsgNode(item) {
         const div = document.createElement('div');
         div.className = `msg ${item.cls}`;
+
+        if (item.cls === 'narrator') {
+            if (narratorProfile.color) div.style.borderLeftColor = narratorProfile.color;
+            div.appendChild(buildAgentCard(narratorProfile));
+        }
 
         if (item.text || (Array.isArray(item.codeBlocks) && item.codeBlocks.length > 0)) {
             const bodyEl = document.createElement('div');
@@ -207,5 +270,5 @@ const ChatHistory = (() => {
         });
     }
 
-    return { init, append, loadSnapshot, unpinTooltip, hasPinnedTooltip: () => Boolean(pinnedTagEl) };
+    return { init, append, loadSnapshot, setNarratorProfile, unpinTooltip, hasPinnedTooltip: () => Boolean(pinnedTagEl) };
 })();

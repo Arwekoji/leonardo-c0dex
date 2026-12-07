@@ -5,25 +5,28 @@ import org.maven.network.agents.format.Reply;
 import tools.jackson.databind.ObjectMapper;
 
 import java.nio.file.Path;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.*;
+import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Конвейер игрового хода: аналитики (Механик, Режиссёр, Критик) -> Рассказчик (или автономный режим)
+ * Конвейер игрового хода с публикацией живых статусов агентов
  */
 public class TurnPipeline {
-    private static final List<String> SUPPORT_ROLES = List.of("mechanic", "director", "critic");
+    public static final List<String> ALL_ROLES = List.of("narrator", "critic", "director", "mechanic");
+    private static final List<String> SUPPORT_ROLES = List.of("critic", "director", "mechanic");
+
+    @FunctionalInterface
+    public interface StatusListener {
+        void onAgentState(String roleId, String state, String detail);
+    }
 
     private final AgentRouter router;
     private final Path agentsPath;
     private final ObjectMapper mapper;
     private final ExecutorService pool = Executors.newCachedThreadPool();
     private final AtomicBoolean busy = new AtomicBoolean(false);
+    private volatile StatusListener statusListener;
 
     public TurnPipeline(AgentRouter router, Path agentsPath, ObjectMapper mapper) {
         this.router = router;
@@ -31,8 +34,17 @@ public class TurnPipeline {
         this.mapper = mapper;
     }
 
+    public void setStatusListener(StatusListener listener) {
+        this.statusListener = listener;
+    }
+
     public boolean isBusy() {
         return busy.get();
+    }
+
+    private void emit(String roleId, String state, String detail) {
+        StatusListener l = this.statusListener;
+        if (l != null) l.onAgentState(roleId, state, detail);
     }
 
     public Map<String, Reply> runTurn(String playerAction, List<String> recentHistory) {
@@ -43,17 +55,21 @@ public class TurnPipeline {
         try {
             Map<String, Object> cfg = AgentsService.getConfigSnapshot(agentsPath, mapper);
             Map<String, Reply> results = new LinkedHashMap<>();
+            boolean autonomous = isFlagEnabled(cfg, "narrator", "autonomous");
 
-            // Если у Рассказчика включён автономный режим — пропускаем запуск и ожидание вторичных агентов
-            if (!isNarratorAutonomous(cfg)) {
+            if (!autonomous) {
+                List<String> activeSupport = SUPPORT_ROLES.stream().filter(r -> isRoleActive(cfg, r)).toList();
+                if (!activeSupport.isEmpty()) {
+                    emit("narrator", "WAITING", "В ожидании остальных");
+                }
+
                 Map<String, CompletableFuture<Reply>> asyncTasks = new LinkedHashMap<>();
-                for (String roleId : SUPPORT_ROLES) {
-                    if (!isRoleActive(cfg, roleId)) continue;
+                for (String roleId : activeSupport) {
                     if (isFlagEnabled(cfg, roleId, "allowParallel")) {
-                        asyncTasks.put(roleId, CompletableFuture.supplyAsync(
-                                () -> router.dispatch(roleId, playerAction, recentHistory), pool));
+                        emit(roleId, "WORKING", "");
+                        asyncTasks.put(roleId, CompletableFuture.supplyAsync(() -> dispatchWithState(roleId, playerAction, recentHistory), pool));
                     } else {
-                        results.put(roleId, router.dispatch(roleId, playerAction, recentHistory));
+                        results.put(roleId, dispatchWithState(roleId, playerAction, recentHistory));
                     }
                 }
                 for (var entry : asyncTasks.entrySet()) {
@@ -61,10 +77,8 @@ public class TurnPipeline {
                 }
             }
 
-            // Формируем запрос для Рассказчика (на английском для экономии токенов)
             StringBuilder narratorInput = new StringBuilder();
             narratorInput.append("[PLAYER ACTION]\n").append(playerAction).append("\n");
-
             for (String roleId : SUPPORT_ROLES) {
                 Reply r = results.get(roleId);
                 if (r != null && r.ok() && !r.text().isBlank()) {
@@ -72,28 +86,35 @@ public class TurnPipeline {
                 }
             }
 
-            Reply narratorReply = router.dispatch("narrator", narratorInput.toString(), recentHistory);
+            Reply narratorReply = dispatchWithState("narrator", narratorInput.toString(), recentHistory);
             results.put("narrator", narratorReply);
             return results;
         } catch (Exception e) {
+            emit("narrator", "ERROR", e.getMessage());
             return Map.of("narrator", Reply.failure("CONFIG_ERROR", e.getMessage(), 0));
         } finally {
             busy.set(false);
         }
     }
 
-    private boolean isNarratorAutonomous(Map<String, Object> allCfg) {
-        return isFlagEnabled(allCfg, "narrator", "autonomous");
+    private Reply dispatchWithState(String roleId, String input, List<String> history) {
+        emit(roleId, "WORKING", "");
+        Reply reply = router.dispatch(roleId, input, history);
+        if (reply.ok()) {
+            emit(roleId, "IDLE", "");
+        } else {
+            emit(roleId, "ERROR", reply.errorCode() + ": " + reply.errorMessage());
+        }
+        return reply;
     }
 
     @SuppressWarnings("unchecked")
-    private boolean isRoleActive(Map<String, Object> allCfg, String roleId) {
+    public boolean isRoleActive(Map<String, Object> allCfg, String roleId) {
         if (!(allCfg.get(roleId) instanceof Map<?, ?> roleMap)) return false;
         Map<String, Object> primary = (Map<String, Object>) roleMap.get("primary");
         Map<String, Object> fallback = (Map<String, Object>) roleMap.get("fallback");
-        boolean pOk = primary != null && !Boolean.FALSE.equals(primary.get("enabled"));
-        boolean fOk = fallback != null && Boolean.TRUE.equals(fallback.get("enabled"));
-        return pOk || fOk;
+        return (primary != null && !Boolean.FALSE.equals(primary.get("enabled")))
+                || (fallback != null && Boolean.TRUE.equals(fallback.get("enabled")));
     }
 
     private boolean isFlagEnabled(Map<String, Object> allCfg, String roleId, String flagName) {

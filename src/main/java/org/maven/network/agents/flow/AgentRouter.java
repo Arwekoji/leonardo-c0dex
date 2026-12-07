@@ -76,12 +76,23 @@ public class AgentRouter {
         int cooldownSec = num(cfg, "cooldownSec", 5);
         int maxReset = num(cfg, "maxMessagesBeforeReset", 0);
         String sysPrompt = str(cfg, "systemPrompt", "");
+        String turnPrompt = str(cfg, "turnPrompt", "");
+        String pulsePrompt = str(cfg, "pulsePrompt", "");
         boolean injectFirst = !Boolean.FALSE.equals(cfg.get("injectPromptOnFirstMsg"));
+
+        String effectiveUserMsg = userMessage;
+        if ("narrator".equals(roleId)) {
+            boolean isPulse = userMessage.contains("[WORLD PULSE]");
+            String extra = isPulse ? pulsePrompt : turnPrompt;
+            if (!extra.isBlank()) {
+                effectiveUserMsg = "[NARRATOR DIRECTIVE]\n" + extra + "\n\n" + userMessage;
+            }
+        }
 
         cooldownTimer.awaitReady(slotKey, cooldownSec);
         boolean shouldReset = chatCounter.shouldResetAndIncrement(slotKey, maxReset);
 
-        Prompt prompt = new Prompt(roleId, sysPrompt, userMessage, history, shouldReset, injectFirst);
+        Prompt prompt = new Prompt(roleId, sysPrompt, effectiveUserMsg, history, shouldReset, injectFirst);
         Reply reply = bridge.ask(cfg, prompt);
 
         if (reply.ok()) {

@@ -18,7 +18,7 @@ public interface Packet {
     }
 
     record FromServer(long worldVersion, long dataId, Event event, Object payload, ServerStatus status) implements Packet {
-        public enum Event {ERROR, STATUS, STATE_UPDATE, SNAPSHOT}
+        public enum Event {ERROR, STATUS, STATE_UPDATE, SNAPSHOT, AGENT_STATE}
 
         public enum ServerStatus {
             IDLE, BUSY;

@@ -69,7 +69,7 @@ public class Initializer {
             Runtime.getRuntime().addShutdownHook(new Thread(gateway::stop));
 
             Window window = new Window();
-            window.open(config.getSettings()); // Waiting process
+            window.open(config); // Waiting process
 
             // Когда окно закрывается, останавливаем сервер и печатаем итог телеметрии сессии
             turnCoordinator.shutdown();

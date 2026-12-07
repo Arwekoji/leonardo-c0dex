@@ -288,3 +288,100 @@ textarea.text-input {
     margin: 8px 0;
     opacity: 0.65;
 }
+
+/* ================= КАРУСЕЛЬ РЕЖИМОВ И БЛОКИРОВКА «ХОД» ================= */
+.mode-carousel-btn {
+    width: 108px;
+    height: 36px;
+    flex-shrink: 0;
+    background: var(--bg-panel-alt);
+    border: var(--border-heavy);
+    border-radius: var(--radius-panel);
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink-main);
+    cursor: pointer;
+    text-align: center;
+    transition: background 0.15s, border-color 0.15s;
+}
+.mode-carousel-btn:hover { background: var(--bg-panel); border-color: var(--col-leo); }
+.mode-carousel-btn[data-mode="COMBAT_ROUND"] { border-color: var(--col-raph); color: var(--col-raph); }
+.mode-carousel-btn[data-mode="WORLD_PULSE"]  { border-color: var(--col-mike); }
+.send-btn:disabled { opacity: 0.45; cursor: not-allowed; pointer-events: none; }
+
+/* ================= 4-ЦВЕТНЫЕ ПЛАШКИ АГЕНТОВ В НИЖНЕЙ ПОЛОСЕ ================= */
+.agent-badges-list { display: flex; gap: 6px; align-items: center; }
+.agent-status-chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 2px 8px; border-radius: 3px; font-size: 11px; font-weight: 600;
+    border: 1px solid var(--border-ink); background: var(--bg-panel);
+    cursor: help; transition: background 0.2s, border-color 0.2s;
+}
+.agent-status-chip .chip-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.agent-status-chip.st-idle         { border-color: #2e8b57; background: rgba(46, 139, 87, 0.12); }
+.agent-status-chip.st-idle .chip-dot { background: #2e8b57; }
+.agent-status-chip.st-working      { border-color: #d4a017; background: rgba(212, 160, 23, 0.18); }
+.agent-status-chip.st-working .chip-dot { background: #d4a017; animation: pulseDot 1s infinite; }
+.agent-status-chip.st-slow         { border-color: #e67e22; background: rgba(230, 126, 34, 0.22); }
+.agent-status-chip.st-slow .chip-dot { background: #e67e22; }
+.agent-status-chip.st-error        { border-color: #c0392b; background: rgba(192, 57, 43, 0.18); color: #a93226; }
+.agent-status-chip.st-error .chip-dot { background: #c0392b; }
+@keyframes pulseDot { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+/* ================= СТРОКА ПРИСУТСТВИЯ РАССКАЗЧИКА ВНИЗУ ЧАТА ================= */
+.narrator-presence-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 4px 16px; min-height: 26px;
+    background: var(--bg-panel-alt); border-top: 1px dashed rgba(92, 70, 50, 0.3);
+    font-size: 11.5px; font-family: var(--font-mono); flex-shrink: 0;
+}
+.presence-anim-track {
+    flex: 1; height: 18px; position: relative; overflow: hidden;
+    border-bottom: 1px dotted rgba(92, 70, 50, 0.35);
+}
+.presence-anim-sprite {
+    position: absolute; bottom: 1px; left: 0; font-size: 13px;
+    animation: driveAcross 6s linear infinite;
+}
+@keyframes driveAcross { 0% { left: -24px; } 100% { left: 100%; } }
+.presence-status-label { font-weight: 700; white-space: nowrap; flex-shrink: 0; }
+.presence-status-label.st-writing { color: var(--ink-main); }
+.presence-status-label.st-waiting { color: #b7860b; }
+.presence-status-label.st-offline { color: #c0392b; }
+
+/* ================= ВИЗИТКА АГЕНТА (АВАТАР + ИМЯ С ОБТЕКАНИЕМ) ================= */
+.msg-agent-card {
+    float: left; width: 64px; margin: 0 12px 4px 0;
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    user-select: none;
+}
+.msg-agent-avatar {
+    width: 44px; height: 44px; border-radius: 4px;
+    border: 1.5px solid var(--border-ink); background: var(--bg-panel-alt);
+    object-fit: cover; display: flex; align-items: center; justify-content: center;
+    font-size: 20px; overflow: hidden;
+}
+.msg-agent-name {
+    font-family: var(--font-ui); font-size: 10.5px; font-weight: 700;
+    text-align: center; max-width: 64px; overflow: hidden;
+    text-overflow: ellipsis; white-space: nowrap;
+}
+.msg.narrator::after { content: ""; display: table; clear: both; }
+
+textarea.text-input:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    background: var(--bg-drawer);
+}
+
+.chat-link {
+    color: var(--col-leo);
+    font-weight: 600;
+    text-decoration: underline dotted;
+    cursor: pointer;
+}
+.chat-link:hover {
+    text-decoration: underline solid;
+    filter: brightness(1.15);
+}

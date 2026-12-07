@@ -20,7 +20,6 @@ const AgentsRow = (() => {
 
         nameEl.textContent = (chData.name || '').trim() || 'По умолчанию';
         nameEl.style.color = chData.accentColor || '';
-        frameEl.style.borderColor = chData.accentColor || '';
         iconEl.textContent = slot === 'fallback' ? '🛡️' : roleMeta.icon;
 
         imgEl.onload = () => { imgEl.style.display = 'block'; iconEl.style.display = 'none'; };
@@ -31,6 +30,11 @@ const AgentsRow = (() => {
     function updateHeader(rowEl, roleMeta, roleState) {
         const displayName = (roleState.primary.name || '').trim() || (roleState.fallback.name || '').trim();
         rowEl.querySelector('.agent-role-title').textContent = displayName ? `${roleMeta.title} // ${displayName}` : roleMeta.title;
+        const bannerEl = rowEl.querySelector('.agent-role-banner');
+        if (bannerEl) {
+            const accent = (roleState.primary.accentColor || '').trim() || (roleState.fallback.accentColor || '').trim();
+            bannerEl.style.borderLeftColor = accent || '';
+        }
     }
 
     function renderMode(paneEl, roleMeta, chData, onDirty) {
@@ -105,10 +109,13 @@ const AgentsRow = (() => {
             cdLbl.textContent = cdRange.value + 'с';
             cdRange.addEventListener('input', () => { chData.cooldownSec = Number(cdRange.value); cdLbl.textContent = cdRange.value + 'с'; onDirty(); });
 
+            const hasAnyPrompt = () => Boolean((chData.systemPrompt || '').trim() || (chData.turnPrompt || '').trim() || (chData.pulsePrompt || '').trim());
             const promptBtn = paneEl.querySelector('.btn-edit-prompt');
-            promptBtn.classList.toggle('has-prompt', Boolean((chData.systemPrompt || '').trim()));
-            promptBtn.addEventListener('click', () => openAgentPromptModal(roleMeta, slot, chData, (p, inj) => {
-                chData.systemPrompt = p; chData.injectPromptOnFirstMsg = inj; promptBtn.classList.toggle('has-prompt', Boolean(p)); onDirty();
+            promptBtn.classList.toggle('has-prompt', hasAnyPrompt());
+            promptBtn.addEventListener('click', () => openAgentPromptModal(roleMeta, slot, chData, (upd) => {
+                Object.assign(chData, upd);
+                promptBtn.classList.toggle('has-prompt', hasAnyPrompt());
+                onDirty();
             }));
 
             slotEl.addEventListener('click', () => openAgentIdentityModal(roleMeta, slot, chData, (n, a, c) => {

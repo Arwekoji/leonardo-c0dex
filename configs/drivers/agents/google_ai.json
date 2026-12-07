@@ -11,8 +11,7 @@
     "newChatButton": "",
     "exclude": [
       "g-scrolling-carousel",
-      "sup",
-      "a"
+      "sup"
     ]
   }
 }

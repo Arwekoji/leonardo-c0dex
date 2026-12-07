@@ -23,6 +23,7 @@ const AgentsStore = (() => {
             endpoint: '', model: '', targetUrlPattern: '',
             apiEndpoint: 'https://openrouter.ai', apiModel: '', apiKey: '', temperature: 0.7, maxTokens: 2048, customHeaders: '',
             localEndpoint: 'http://127.0.0.1:11434', localModel: '',
+            turnPrompt: '', pulsePrompt: '',
             cooldownSec: 5, maxMessagesBeforeReset: 0, systemPrompt: '', injectPromptOnFirstMsg: true
         };
     }
