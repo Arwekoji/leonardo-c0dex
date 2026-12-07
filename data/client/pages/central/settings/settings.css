@@ -454,7 +454,7 @@
     left: 50%;
     transform: translateX(-50%);
     width: max-content;
-    max-width: 240px;
+    max-width: 220px;
     white-space: normal;
     line-height: 1.3;
     padding: 5px 8px;
@@ -470,20 +470,139 @@
     pointer-events: none;
 }
 
-/* ================= ГРАФИКА: КАРУСЕЛЬ ШРИФТА И ЛИМИТ ЧАТОВ ================= */
-.graphics-grid-row { display: flex; gap: 18px; align-items: center; }
-.gfx-box { display: flex; flex-direction: column; gap: 4px; }
-.gfx-lbl { font-size: 11px; font-weight: 600; color: var(--ink-muted); }
-.font-spinner-square {
-    width: 54px; height: 54px; background: var(--bg-panel); border: var(--border-heavy);
-    border-radius: var(--radius-panel); display: flex; flex-direction: column;
-    align-items: center; justify-content: space-between; overflow: hidden; user-select: none;
+.net-telemetry-bar > [data-tip]:first-child:hover::after {
+    left: 0;
+    transform: none;
 }
-.font-spinner-square button {
-    width: 100%; height: 16px; border: none; background: var(--bg-panel-alt);
-    color: var(--ink-main); font-size: 9px; line-height: 1; cursor: pointer;
+
+.net-telemetry-bar > [data-tip]:last-child:hover::after {
+    left: auto;
+    right: 0;
+    transform: none;
 }
-.font-spinner-square button:hover { background: var(--col-leo); color: #fff; }
-.font-spinner-square span { font-family: var(--font-mono); font-size: 11.5px; font-weight: 700; }
-.gfx-num-input { width: 110px; font-family: var(--font-mono); text-align: center; font-weight: 700; }
-.graphics-toggles-row { display: flex; gap: 20px; flex-wrap: wrap; }
+
+/* ================= ГРАФИКА: ГОРИЗОНТАЛЬНАЯ КАРУСЕЛЬ И ЭРГОНОМИКА ================= */
+.graphics-ergo-row {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+.gfx-col-centered {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+}
+.gfx-lbl-center {
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--ink-muted);
+    text-align: center;
+}
+.font-carousel-horiz {
+    height: 30px;
+    background: var(--bg-panel);
+    border: var(--border-heavy);
+    border-radius: var(--radius-panel);
+    display: inline-flex;
+    align-items: center;
+    overflow: hidden;
+    user-select: none;
+}
+.font-carousel-horiz button {
+    width: 28px;
+    height: 100%;
+    border: none;
+    background: var(--bg-panel-alt);
+    color: var(--ink-main);
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+.font-carousel-horiz button:hover {
+    background: var(--col-leo);
+    color: #fff;
+}
+.font-carousel-horiz span {
+    min-width: 48px;
+    text-align: center;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+.gfx-num-input {
+    width: 86px;
+    height: 30px;
+    font-family: var(--font-mono);
+    text-align: center;
+    font-weight: 700;
+}
+.gfx-toggles-col {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+/* ================= ГРАФИКА: ГОРИЗОНТАЛЬНАЯ КАРУСЕЛЬ И ЭРГОНОМИКА ================= */
+.graphics-ergo-row {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+.gfx-col-centered {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+}
+.gfx-lbl-center {
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--ink-muted);
+    text-align: center;
+}
+.font-carousel-horiz {
+    height: 30px;
+    background: var(--bg-panel);
+    border: var(--border-heavy);
+    border-radius: var(--radius-panel);
+    display: inline-flex;
+    align-items: center;
+    overflow: hidden;
+    user-select: none;
+}
+.font-carousel-horiz button {
+    width: 28px;
+    height: 100%;
+    border: none;
+    background: var(--bg-panel-alt);
+    color: var(--ink-main);
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+.font-carousel-horiz button:hover {
+    background: var(--col-leo);
+    color: #fff;
+}
+.font-carousel-horiz span {
+    min-width: 48px;
+    text-align: center;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+.gfx-num-input {
+    width: 86px;
+    height: 30px;
+    font-family: var(--font-mono);
+    text-align: center;
+    font-weight: 700;
+}
+.gfx-toggles-col {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}

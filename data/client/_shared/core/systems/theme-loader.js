@@ -3,7 +3,7 @@
  */
 const ThemeLoader = (() => {
     const FALLBACK_THEMES = [
-        { id: 'tl03-medieval', name: 'Кодекс Леонардо (TL3)', category: 'tl', icon: '' },
+        { id: 'tl03-medieval', name: 'Leonardo C0dex (TL3)', category: 'tl', icon: '' },
         { id: 'dojo-joke', name: 'TMNT Dojo (Joke)', category: 'special', icon: '' }
     ];
 
@@ -33,12 +33,13 @@ const ThemeLoader = (() => {
         document.documentElement.setAttribute('data-theme', isDojo ? 'tmnt-dojo' : themeId);
 
         const titleEl = document.getElementById('appTitle');
-        if (titleEl) titleEl.textContent = isDojo ? 'DOJO SCROLL' : 'CODEX LE0NARDO';
+        if (titleEl) titleEl.textContent = isDojo ? 'DOJO SCROLL' : 'LEONARDO C0DEX';
     }
 
     function applyFontScale(pct) {
         const clamped = Math.max(80, Math.min(150, Number(pct) || 100));
-        document.documentElement.style.zoom = (clamped / 100).toFixed(2);
+        document.documentElement.style.zoom = '';
+        document.documentElement.style.fontSize = clamped + '%';
     }
 
     function commitTheme(themeId) {

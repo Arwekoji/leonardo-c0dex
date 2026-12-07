@@ -21,10 +21,23 @@ const SettingsAgentsWidget = (() => {
         );
         if (needsBrowsers) await AgentsStore.fetchBrowsers();
 
+        const syncAutonomousLock = () => {
+            const isAuto = Boolean(agentsData.narrator?.autonomous);
+            stack.querySelectorAll('.agent-role-row').forEach(row => {
+                if (row.dataset.role !== 'narrator') {
+                    row.classList.toggle('autonomous-locked', isAuto);
+                }
+            });
+        };
+
         stack.innerHTML = '';
         AgentsStore.ROLES.forEach(roleMeta => {
-            stack.appendChild(AgentsRow.build(tpl, roleMeta, agentsData[roleMeta.id], markDirty));
+            stack.appendChild(AgentsRow.build(tpl, roleMeta, agentsData[roleMeta.id], () => {
+                markDirty();
+                if (roleMeta.id === 'narrator') syncAutonomousLock();
+            }));
         });
+        syncAutonomousLock();
 
         saveBtn?.addEventListener('click', async () => {
             saveBtn.disabled = true;

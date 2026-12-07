@@ -81,12 +81,10 @@ public class AgentRouter {
         boolean injectFirst = !Boolean.FALSE.equals(cfg.get("injectPromptOnFirstMsg"));
 
         String effectiveUserMsg = userMessage;
-        if ("narrator".equals(roleId)) {
-            boolean isPulse = userMessage.contains("[WORLD PULSE]");
-            String extra = isPulse ? pulsePrompt : turnPrompt;
-            if (!extra.isBlank()) {
-                effectiveUserMsg = "[NARRATOR DIRECTIVE]\n" + extra + "\n\n" + userMessage;
-            }
+        boolean isPulse = userMessage.contains("[WORLD PULSE]");
+        String extra = ("narrator".equals(roleId) && isPulse) ? pulsePrompt : turnPrompt;
+        if (!extra.isBlank()) {
+            effectiveUserMsg = "[" + roleId.toUpperCase() + " DIRECTIVE]\n" + extra + "\n\n" + userMessage;
         }
 
         cooldownTimer.awaitReady(slotKey, cooldownSec);

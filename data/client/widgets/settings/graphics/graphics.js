@@ -1,5 +1,5 @@
 /**
- * Виджет аккордеона и секции «Графика» (темы, масштаб шрифтов, лимит чатов и полноэкранный режим).
+ * Виджет секции «Графика» (фиксация всех параметров только по кнопке «Подтвердить»).
  */
 const SettingsStyleWidget = (() => {
     const ACC_STORAGE_KEY = 'codex_settings_acc';
@@ -28,23 +28,6 @@ const SettingsStyleWidget = (() => {
         try { sessionStorage.setItem(ACC_STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
     }
 
-    async function persistGraphics(patch) {
-        const next = { ...DataStore.state.netConfig, ...patch };
-        DataStore.setNetConfig(next);
-        try {
-            await fetch('/api/save-graphics', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    defaultTheme: DataStore.state.activeThemeId,
-                    maxChatDomMessages: next.maxChatDomMessages,
-                    fontScalePercent: next.fontScalePercent,
-                    enableFullscreen: next.enableFullscreen
-                })
-            });
-        } catch (_) {}
-    }
-
     async function mount(rootEl = document) {
         restoreAccordionState(rootEl);
 
@@ -59,52 +42,6 @@ const SettingsStyleWidget = (() => {
             });
         });
 
-        const mobileToggle = rootEl.querySelector('#cfgMobileModeToggle');
-        if (mobileToggle) {
-            mobileToggle.checked = window.location.pathname.includes('/mobile/');
-            mobileToggle.addEventListener('change', () => ThemeLoader.switchViewportMode(mobileToggle.checked));
-        }
-
-        // Полноэкранный режим
-        const fsToggle = rootEl.querySelector('#cfgFullscreenToggle');
-        if (fsToggle) {
-            fsToggle.checked = DataStore.state.netConfig?.enableFullscreen !== false;
-            fsToggle.addEventListener('change', async () => {
-                const enabled = fsToggle.checked;
-                if (typeof window.nativeSetFullscreen === 'function') window.nativeSetFullscreen(String(enabled));
-                await persistGraphics({ enableFullscreen: enabled });
-            });
-        }
-
-        // Квадратная вертикальная карусель масштаба шрифтов (80% .. 150%)
-        const lblFont = rootEl.querySelector('#lblFontScale');
-        let curScale = Number(DataStore.state.netConfig?.fontScalePercent) || 100;
-        if (lblFont) lblFont.textContent = `${curScale}%`;
-
-        const updateScale = async (delta) => {
-            curScale = Math.max(80, Math.min(150, curScale + delta));
-            if (lblFont) lblFont.textContent = `${curScale}%`;
-            ThemeLoader.applyFontScale(curScale);
-            await persistGraphics({ fontScalePercent: curScale });
-        };
-        rootEl.querySelector('#btnFontUp')?.addEventListener('click', () => updateScale(5));
-        rootEl.querySelector('#btnFontDown')?.addEventListener('click', () => updateScale(-5));
-
-        // Число сообщений в чате (только цифры, минимум 10)
-        const inpLimit = rootEl.querySelector('#inpChatDomLimit');
-        if (inpLimit) {
-            inpLimit.value = String(Math.max(10, Number(DataStore.state.netConfig?.maxChatDomMessages) || 20));
-            inpLimit.addEventListener('input', () => {
-                inpLimit.value = inpLimit.value.replace(/\D+/g, '');
-            });
-            inpLimit.addEventListener('change', async () => {
-                const val = Math.max(10, Number(inpLimit.value) || 20);
-                inpLimit.value = String(val);
-                await persistGraphics({ maxChatDomMessages: val });
-            });
-        }
-
-        // Темы оформления
         const themes = DataStore.state.themes.length > 0 ? DataStore.state.themes : await ThemeLoader.fetchThemes();
         const catSelect = rootEl.querySelector('#cfgStyleCategory');
         const dropdown = rootEl.querySelector('#customStyleDropdown');
@@ -115,8 +52,54 @@ const SettingsStyleWidget = (() => {
         const styleSummary = rootEl.querySelector('#accStyleSummary');
         const confirmBtn = rootEl.querySelector('#btnConfirmStyle');
 
+        const lblFont = rootEl.querySelector('#lblFontScale');
+        const inpLimit = rootEl.querySelector('#inpChatDomLimit');
+        const fsToggle = rootEl.querySelector('#cfgFullscreenToggle');
+        const mobileToggle = rootEl.querySelector('#cfgMobileModeToggle');
+
         let committedTheme = themes.find(t => t.id === DataStore.state.activeThemeId) || themes[0];
         let previewTheme = committedTheme;
+        let committedScale = Number(DataStore.state.netConfig?.fontScalePercent) || 100;
+        let draftScale = committedScale;
+        let committedLimit = Math.max(10, Number(DataStore.state.netConfig?.maxChatDomMessages) || 20);
+        let committedFs = DataStore.state.netConfig?.enableFullscreen !== false;
+        const isMobileNow = window.location.pathname.includes('/mobile/');
+
+        if (lblFont) lblFont.textContent = `${draftScale}%`;
+        if (inpLimit) inpLimit.value = String(committedLimit);
+        if (fsToggle) fsToggle.checked = committedFs;
+        if (mobileToggle) mobileToggle.checked = isMobileNow;
+
+        function checkDirty() {
+            if (!confirmBtn) return;
+            const curLimit = Math.max(10, Number(inpLimit?.value) || 20);
+            const dirty = (previewTheme?.id !== committedTheme?.id)
+                || (draftScale !== committedScale)
+                || (curLimit !== committedLimit)
+                || (Boolean(fsToggle?.checked) !== committedFs)
+                || (Boolean(mobileToggle?.checked) !== isMobileNow);
+            confirmBtn.disabled = !dirty;
+        }
+
+        rootEl.querySelector('#btnFontDown')?.addEventListener('click', () => {
+            draftScale = Math.max(80, draftScale - 5);
+            if (lblFont) lblFont.textContent = `${draftScale}%`;
+            ThemeLoader.applyFontScale(draftScale);
+            checkDirty();
+        });
+        rootEl.querySelector('#btnFontUp')?.addEventListener('click', () => {
+            draftScale = Math.min(150, draftScale + 5);
+            if (lblFont) lblFont.textContent = `${draftScale}%`;
+            ThemeLoader.applyFontScale(draftScale);
+            checkDirty();
+        });
+
+        inpLimit?.addEventListener('input', () => {
+            inpLimit.value = inpLimit.value.replace(/\D+/g, '');
+            checkDirty();
+        });
+        fsToggle?.addEventListener('change', checkDirty);
+        mobileToggle?.addEventListener('change', checkDirty);
 
         function updateTrigger(theme) {
             if (!theme) {
@@ -152,21 +135,58 @@ const SettingsStyleWidget = (() => {
                     previewTheme = theme;
                     ThemeLoader.applyThemeToDom(theme.id);
                     updateTrigger(theme);
-                    if (confirmBtn) confirmBtn.disabled = (previewTheme.id === committedTheme.id);
                     dropdown?.classList.remove('open');
                     renderItems();
+                    checkDirty();
                 });
                 menu.appendChild(item);
             });
         }
 
         confirmBtn?.addEventListener('click', async () => {
-            if (!previewTheme) return;
-            committedTheme = previewTheme;
-            ThemeLoader.commitTheme(committedTheme.id);
-            if (styleSummary) styleSummary.textContent = committedTheme.name;
             confirmBtn.disabled = true;
-            await persistGraphics({ defaultTheme: committedTheme.id });
+            const finalLimit = Math.max(10, Number(inpLimit?.value) || 20);
+            if (inpLimit) inpLimit.value = String(finalLimit);
+            const finalFs = Boolean(fsToggle?.checked);
+
+            if (previewTheme) {
+                committedTheme = previewTheme;
+                ThemeLoader.commitTheme(committedTheme.id);
+                if (styleSummary) styleSummary.textContent = committedTheme.name;
+            }
+            committedScale = draftScale;
+            ThemeLoader.applyFontScale(committedScale);
+
+            if (finalFs !== committedFs) {
+                committedFs = finalFs;
+                if (typeof window.nativeSetFullscreen === 'function') window.nativeSetFullscreen(String(committedFs));
+            }
+            committedLimit = finalLimit;
+
+            const nextCfg = {
+                ...DataStore.state.netConfig,
+                maxChatDomMessages: committedLimit,
+                fontScalePercent: committedScale,
+                enableFullscreen: committedFs
+            };
+            DataStore.setNetConfig(nextCfg);
+
+            try {
+                await fetch('/api/save-graphics', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        defaultTheme: committedTheme?.id || DataStore.state.activeThemeId,
+                        maxChatDomMessages: committedLimit,
+                        fontScalePercent: committedScale,
+                        enableFullscreen: committedFs
+                    })
+                });
+            } catch (_) {}
+
+            if (mobileToggle && mobileToggle.checked !== isMobileNow) {
+                ThemeLoader.switchViewportMode(mobileToggle.checked);
+            }
         });
 
         if (styleSummary && committedTheme) styleSummary.textContent = committedTheme.name;
@@ -181,6 +201,9 @@ const SettingsStyleWidget = (() => {
             document.removeEventListener('click', onDocClick);
             if (previewTheme && committedTheme && previewTheme.id !== committedTheme.id) {
                 ThemeLoader.applyThemeToDom(committedTheme.id);
+            }
+            if (draftScale !== committedScale) {
+                ThemeLoader.applyFontScale(committedScale);
             }
         };
     }

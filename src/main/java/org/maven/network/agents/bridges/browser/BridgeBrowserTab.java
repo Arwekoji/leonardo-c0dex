@@ -1,5 +1,6 @@
 package org.maven.network.agents.bridges.browser;
 
+import org.maven.config.section.Logic;
 import org.maven.config.section.Storage;
 import org.maven.network.Metrics;
 import org.maven.network.agents.bridges.Bridge;
@@ -21,15 +22,35 @@ import java.util.concurrent.atomic.AtomicInteger;
  * Мост управления внешней вкладкой браузера по спецификации DOM-драйвера
  */
 public class BridgeBrowserTab implements Bridge {
-    private final HttpClient httpClient = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
+    private static final int POLL_INTERVAL_MS = 1000;
+    private static final int STABLE_TICKS_REQUIRED = 2;
+    private static final int INJECT_SUBMIT_DELAY_MS = 250;
+    private static final int CHAT_RESET_DELAY_MS = 1200;
+
+    private final HttpClient httpClient;
     private final ObjectMapper mapper;
     private final Path modsRootDir;
+    private final Logic logicCfg;
     private final AtomicInteger cmdSeq = new AtomicInteger(1);
 
     private record MatchedTab(String wsUrl, String url, DriverRegistry.DriverSpec driver) {}
 
-    public BridgeBrowserTab(ObjectMapper mapper) { this(mapper, Storage.DEFAULT_DATA_MOD); }
-    public BridgeBrowserTab(ObjectMapper mapper, Path modsRootDir) { this.mapper = mapper; this.modsRootDir = modsRootDir; }
+    public BridgeBrowserTab(ObjectMapper mapper) {
+        this(mapper, Storage.DEFAULT_DATA_MOD, Logic.defaults());
+    }
+
+    public BridgeBrowserTab(ObjectMapper mapper, Path modsRootDir) {
+        this(mapper, modsRootDir, Logic.defaults());
+    }
+
+    public BridgeBrowserTab(ObjectMapper mapper, Path modsRootDir, Logic logicCfg) {
+        this.mapper = mapper;
+        this.modsRootDir = modsRootDir;
+        this.logicCfg = logicCfg != null ? logicCfg : Logic.defaults();
+        this.httpClient = HttpClient.newBuilder()
+                .connectTimeout(Duration.ofMillis(this.logicCfg.cdpConnectTimeoutMs()))
+                .build();
+    }
 
     @Override
     public boolean isReady(Map<String, Object> cfg) { return resolveTabAndDriver(cfg) != null; }
@@ -61,7 +82,7 @@ public class BridgeBrowserTab implements Bridge {
         try {
             if (prompt.resetChat() && !drv.newChatButtonSelector().isBlank()) {
                 String resetJs = "(() => { const b = document.querySelector(" + mapper.writeValueAsString(drv.newChatButtonSelector()) + "); if (b) { b.click(); return 'RESET'; } return 'NO'; })()";
-                if ("RESET".equals(evalCdp(wsUrl, resetJs))) Thread.sleep(1200);
+                if ("RESET".equals(evalCdp(wsUrl, resetJs))) Thread.sleep(CHAT_RESET_DELAY_MS);
             }
 
             String payloadText = prompt.buildMergedMessage();
@@ -88,30 +109,31 @@ public class BridgeBrowserTab implements Bridge {
                         const btn = btns[btns.length - 1];
                         if (btn) btn.click();
                         else el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true }));
-                      }, 250);
+                      }, %d);
                       return 'SENT';
                     })()
-                    """.formatted(mapper.writeValueAsString(drv.inputSelector()), escText, escText, escText, mapper.writeValueAsString(drv.sendButtonSelector()));
+                    """.formatted(mapper.writeValueAsString(drv.inputSelector()), escText, escText, escText, mapper.writeValueAsString(drv.sendButtonSelector()), INJECT_SUBMIT_DELAY_MS);
 
             String extractJs = DomScripts.buildExtractLastJs(drv, mapper);
             String baselineDom = evalCdp(wsUrl, extractJs);
 
             if ("NO_INPUT".equals(evalCdp(wsUrl, injectJs))) {
-                return Reply.failure("DOM_MISSING", "Поле ввода не найдено [" + drv.tag() + "]", (System.nanoTime() - startNs) / 1_000_000L);
+                return Reply.failure("DOM_MISSING", "Поле ввода не найдено [" + drv.tag() + "]", elapsedMs(startNs));
             }
 
             String prevText = "";
             int stableTicks = 0;
-            for (int i = 0; i < 90; i++) {
-                Thread.sleep(1000);
+            int maxIterations = logicCfg.cdpMaxPollSeconds();
+            for (int i = 0; i < maxIterations; i++) {
+                Thread.sleep(POLL_INTERVAL_MS);
                 String currentRaw = evalCdp(wsUrl, extractJs);
                 String current = (currentRaw == null || currentRaw.equals(baselineDom)) ? "" : currentRaw.trim();
                 int pPos = current.lastIndexOf(payloadText.trim());
                 if (pPos >= 0) current = current.substring(pPos + payloadText.trim().length()).trim();
 
                 if (!current.isBlank() && current.equals(prevText)) {
-                    if (++stableTicks >= 2) {
-                        long ms = (System.nanoTime() - startNs) / 1_000_000L;
+                    if (++stableTicks >= STABLE_TICKS_REQUIRED) {
+                        long ms = elapsedMs(startNs);
                         Metrics.recordAiTurn(ms);
                         return Reply.success(current, ms);
                     }
@@ -120,11 +142,19 @@ public class BridgeBrowserTab implements Bridge {
                     stableTicks = 0;
                 }
             }
-            long ms = (System.nanoTime() - startNs) / 1_000_000L;
+            long ms = elapsedMs(startNs);
             return prevText.isBlank() ? Reply.failure("TIMEOUT", "Таймаут [" + drv.tag() + "]", ms) : Reply.success(prevText, ms);
         } catch (Exception e) {
-            return Reply.failure("CDP_ERROR", e.getMessage(), (System.nanoTime() - startNs) / 1_000_000L);
+            Throwable cause = e.getCause() != null ? e.getCause() : e;
+            String reason = cause.getMessage() != null && !cause.getMessage().isBlank()
+                    ? cause.getMessage()
+                    : cause.getClass().getSimpleName() + " (вкладка не ответила вовремя)";
+            return Reply.failure("CDP_ERROR", reason, elapsedMs(startNs));
         }
+    }
+
+    private long elapsedMs(long startNs) {
+        return (System.nanoTime() - startNs) / 1_000_000L;
     }
 
     @SuppressWarnings("unchecked")
@@ -152,7 +182,10 @@ public class BridgeBrowserTab implements Bridge {
         int id = cmdSeq.getAndIncrement();
         CompletableFuture<String> res = new CompletableFuture<>();
         StringBuilder buf = new StringBuilder();
-        WebSocket ws = httpClient.newWebSocketBuilder().connectTimeout(Duration.ofSeconds(4))
+        long timeoutMs = logicCfg.cdpEvalTimeoutMs();
+
+        WebSocket ws = httpClient.newWebSocketBuilder()
+                .connectTimeout(Duration.ofMillis(logicCfg.cdpConnectTimeoutMs()))
                 .buildAsync(URI.create(wsUrl), new WebSocket.Listener() {
                     @Override
                     public CompletionStage<?> onText(WebSocket webSocket, CharSequence data, boolean last) {
@@ -160,19 +193,35 @@ public class BridgeBrowserTab implements Bridge {
                         if (last) {
                             try {
                                 JsonNode root = mapper.readTree(buf.toString());
-                                if (root.path("id").asInt() == id) res.complete(root.path("result").path("result").path("value").asString(""));
+                                if (root.path("id").asInt() == id) {
+                                    res.complete(root.path("result").path("result").path("value").asString(""));
+                                }
                             } catch (Exception e) { res.completeExceptionally(e); }
                             buf.setLength(0);
                         }
                         webSocket.request(1);
                         return null;
                     }
-                }).get(5, TimeUnit.SECONDS);
+
+                    @Override
+                    public void onError(WebSocket webSocket, Throwable error) {
+                        res.completeExceptionally(error);
+                    }
+
+                    @Override
+                    public CompletionStage<?> onClose(WebSocket webSocket, int statusCode, String reason) {
+                        if (!res.isDone()) res.completeExceptionally(new IllegalStateException("CDP WebSocket закрыт (" + statusCode + ")"));
+                        return null;
+                    }
+                }).get(timeoutMs, TimeUnit.MILLISECONDS);
         try {
-            ws.sendText(mapper.writeValueAsString(Map.of("id", id, "method", "Runtime.evaluate", "params", Map.of("expression", jsExpression, "returnByValue", true))), true).get(3, TimeUnit.SECONDS);
-            return res.get(8, TimeUnit.SECONDS);
+            ws.sendText(mapper.writeValueAsString(Map.of("id", id, "method", "Runtime.evaluate", "params", Map.of("expression", jsExpression, "returnByValue", true))), true)
+                    .get(timeoutMs, TimeUnit.MILLISECONDS);
+            return res.get(timeoutMs, TimeUnit.MILLISECONDS);
         } finally {
             ws.sendClose(WebSocket.NORMAL_CLOSURE, "done");
         }
     }
 }
+
+

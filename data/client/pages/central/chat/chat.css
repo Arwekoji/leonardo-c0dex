@@ -13,7 +13,7 @@
 .msg {
     line-height: 1.58;
     font-family: var(--font-serif);
-    font-size: 15px;
+    font-size: 0.94rem;
     padding: 10px 14px;
     border-radius: var(--radius-panel);
     white-space: pre-wrap;
@@ -22,7 +22,7 @@
 
 .msg code {
     font-family: var(--font-mono);
-    font-size: 12.5px;
+    font-size: 0.78rem;
     background: var(--bg-panel-alt);
     padding: 1px 4px;
     border-radius: 3px;
@@ -49,8 +49,8 @@
     color: var(--ink-muted);
 }
 
-.msg h3 { font-size: 16.5px; }
-.msg h4 { font-size: 15px; }
+.msg h3 { font-size: 1.05rem; }
+.msg h4 { font-size: 0.94rem; }
 
 .msg p {
     margin: 0 0 8px 0;
@@ -71,7 +71,7 @@
     align-self: flex-end;
     max-width: 85%;
     font-family: var(--font-ui);
-    font-size: 14px;
+    font-size: 0.88rem;
 }
 
 .msg.system-note {
@@ -253,6 +253,7 @@ textarea.text-input {
 .code-block-wrap {
     position: relative;
     margin: 4px 0;
+    overflow: hidden;
 }
 .code-block-wrap pre {
     margin: 0;
@@ -384,4 +385,10 @@ textarea.text-input:disabled {
 .chat-link:hover {
     text-decoration: underline solid;
     filter: brightness(1.15);
+}
+
+.presence-anim-sprite.is-halted {
+    animation-play-state: paused !important;
+    left: 48% !important;
+    filter: drop-shadow(0 0 3px rgba(192, 57, 43, 0.7));
 }

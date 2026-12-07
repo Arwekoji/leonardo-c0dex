@@ -13,7 +13,10 @@
   },
   "logic" : {
     "browserLaunchAttempts" : 6,
-    "browserLaunchIntervalMs" : 1200
+    "browserLaunchIntervalMs" : 1200,
+    "cdpConnectTimeoutMs" : 5000,
+    "cdpEvalTimeoutMs" : 25000,
+    "cdpMaxPollSeconds" : 90
   },
   "network" : {
     "serverPort" : 8080,

@@ -1,6 +1,5 @@
 /**
  * Режим 1: Скрытая вкладка (встроенный WebView2).
- * Выбор ИИ-сервиса, кнопка окна входа и индикатор статуса (❌ / 🟠 / ✅).
  */
 function renderAgentHiddenTab(container, chData, onDirty, onOpenAuth) {
     const SERVICES = [
@@ -12,7 +11,7 @@ function renderAgentHiddenTab(container, chData, onDirty, onOpenAuth) {
     ];
 
     const selectedSvc = chData.hiddenService || 'gemini';
-    const status = chData.hiddenStatus || 'NONE'; // NONE | DOM_ONLY | READY
+    const status = chData.hiddenStatus || 'NONE';
     const badgeIcon = status === 'READY' ? '✅' : (status === 'DOM_ONLY' ? '🟠' : '❌');
     const badgeTip = status === 'READY'
         ? 'DOM-элементы найдены и аккаунт авторизован'
@@ -26,11 +25,6 @@ function renderAgentHiddenTab(container, chData, onDirty, onOpenAuth) {
             <button type="button" class="pill-btn btn-hidden-auth" title="Открыть окно авторизации сервиса">🔑 Вход</button>
             <span class="proto-status-badge" title="${badgeTip}">${badgeIcon}</span>
         </div>
-        <div class="reset-chat-inline" title="Создавать новый чистый чат каждые N сообщений (0 = не сбрасывать)">
-            <span>Новый чат каждые:</span>
-            <input type="number" class="mini-input inp-reset-count" min="0" max="100" value="${Number(chData.maxMessagesBeforeReset ?? 0)}">
-            <span>сообщ.</span>
-        </div>
     `;
 
     container.querySelector('.sel-hidden-service').addEventListener('change', (e) => {
@@ -43,10 +37,5 @@ function renderAgentHiddenTab(container, chData, onDirty, onOpenAuth) {
     container.querySelector('.btn-hidden-auth').addEventListener('click', () => {
         const svc = SERVICES.find(s => s.id === (chData.hiddenService || 'gemini')) || SERVICES[0];
         if (onOpenAuth) onOpenAuth(svc, chData);
-    });
-
-    container.querySelector('.inp-reset-count').addEventListener('input', (e) => {
-        chData.maxMessagesBeforeReset = Math.max(0, Number(e.target.value) || 0);
-        onDirty();
     });
 }

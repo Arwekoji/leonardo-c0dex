@@ -51,7 +51,11 @@ public class TurnCoordinator {
         this.world = world;
         this.mapper = mapper;
         this.agentsPath = configManager.getSettings().storage().dirAgents();
-        this.browserBridge = new BridgeBrowserTab(mapper, configManager.getSettings().storage().dirDataMod());
+        this.browserBridge = new BridgeBrowserTab(
+                mapper,
+                configManager.getSettings().storage().dirDataMod(),
+                configManager.getSettings().logic()
+        );
 
         this.bridges = Map.of(
                 "API", new BridgeHttpApi(mapper),
@@ -99,6 +103,10 @@ public class TurnCoordinator {
                 String avatar = primary != null && primary.get("customAvatar") != null ? primary.get("customAvatar").toString().trim() : "";
                 String color = primary != null && primary.get("accentColor") != null ? primary.get("accentColor").toString().trim() : "";
 
+                int slowAfterSec = 90;
+                if (primary != null && primary.get("timeoutSec") instanceof Number n) slowAfterSec = Math.max(1, n.intValue());
+                else if (fallback != null && fallback.get("timeoutSec") instanceof Number n) slowAfterSec = Math.max(1, n.intValue());
+
                 boolean ready = isChannelReady(primary) || (fallback != null && Boolean.TRUE.equals(fallback.get("enabled")) && isChannelReady(fallback));
                 String state = liveStates.getOrDefault(roleId, "IDLE");
                 String detail = liveDetails.getOrDefault(roleId, "");
@@ -118,6 +126,8 @@ public class TurnCoordinator {
                 item.put("state", state);
                 item.put("detail", detail);
                 item.put("afterName", afterName);
+                item.put("autonomous", autonomous);
+                item.put("slowAfterSec", slowAfterSec);
                 list.add(item);
             }
         } catch (Exception ignored) {}

@@ -19,7 +19,6 @@
         </div>
 
         <div class="agent-row-grid">
-            <!-- Левый край: Аватар Основного агента -->
             <div class="agent-avatar-slot left-slot" data-channel="primary" title="Нажмите, чтобы изменить имя, аватар и цвет">
                 <div class="agent-avatar-frame">
                     <img class="agent-avatar-img" src="" alt="" style="display:none;">
@@ -30,7 +29,6 @@
                 <div class="agent-slot-tag">Основной</div>
             </div>
 
-            <!-- Левая половина: Основной канал -->
             <div class="agent-channel-pane primary-pane" data-channel="primary">
                 <div class="channel-top-bar">
                     <span class="channel-title">Основной канал</span>
@@ -45,16 +43,28 @@
                 <div class="mode-container"></div>
 
                 <div class="channel-footer-row">
-                    <div class="cooldown-inline" title="Задержка после получения ответа">
-                        <span>⏱</span>
-                        <input type="range" class="inp-cooldown" min="0" max="60" value="5">
-                        <span class="lbl-cooldown">5с</span>
+                    <div class="footer-left-slot">
+                        <div class="timeout-inline">
+                            <span>Ожидание:</span>
+                            <input type="text" inputmode="numeric" class="mini-input inp-timeout-sec" value="90" maxlength="3" title="Допустимое время ожидания ответа от агента">
+                            <span>сек.</span>
+                        </div>
+                        <span class="footer-sep">|</span>
+                        <div class="reset-chat-inline" title="Создавать новый чистый чат каждые N сообщений (0 = не сбрасывать)">
+                            <span>Новый чат каждые:</span>
+                            <input type="text" inputmode="numeric" class="mini-input inp-reset-count" value="0" maxlength="3">
+                            <span>сек.</span>
+                        </div>
+                        <div class="cooldown-inline" title="Задержка после получения ответа">
+                            <span>⏱</span>
+                            <input type="range" class="inp-cooldown" min="0" max="60" value="5">
+                            <span class="lbl-cooldown">5с (±1)</span>
+                        </div>
                     </div>
                     <button type="button" class="pill-btn btn-edit-prompt">📜 Промпты</button>
                 </div>
             </div>
 
-            <!-- Правая половина: Дублёр -->
             <div class="agent-channel-pane fallback-pane" data-channel="fallback">
                 <div class="channel-top-bar">
                     <label class="toggle-row" style="padding:0;">
@@ -73,16 +83,28 @@
                 <div class="mode-container"></div>
 
                 <div class="channel-footer-row">
-                    <div class="cooldown-inline" title="Задержка после получения ответа">
-                        <span>⏱</span>
-                        <input type="range" class="inp-cooldown" min="0" max="60" value="5">
-                        <span class="lbl-cooldown">5с</span>
+                    <div class="footer-left-slot">
+                        <div class="timeout-inline">
+                            <span>Ожидание:</span>
+                            <input type="text" inputmode="numeric" class="mini-input inp-timeout-sec" value="90" maxlength="3" title="Допустимое время ожидания ответа от агента">
+                            <span>сек.</span>
+                        </div>
+                        <span class="footer-sep">|</span>
+                        <div class="reset-chat-inline" title="Создавать новый чистый чат каждые N сообщений (0 = не сбрасывать)">
+                            <span>Новый чат каждые:</span>
+                            <input type="text" inputmode="numeric" class="mini-input inp-reset-count" value="0" maxlength="3">
+                            <span>сек.</span>
+                        </div>
+                        <div class="cooldown-inline" title="Задержка после получения ответа">
+                            <span>⏱</span>
+                            <input type="range" class="inp-cooldown" min="0" max="60" value="5">
+                            <span class="lbl-cooldown">5с (±1)</span>
+                        </div>
                     </div>
                     <button type="button" class="pill-btn btn-edit-prompt">📜 Промпты</button>
                 </div>
             </div>
 
-            <!-- Правый край: Аватар Дублёра -->
             <div class="agent-avatar-slot right-slot" data-channel="fallback" title="Нажмите, чтобы изменить имя, аватар и цвет">
                 <div class="agent-avatar-frame">
                     <img class="agent-avatar-img" src="" alt="" style="display:none;">

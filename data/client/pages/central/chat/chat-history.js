@@ -65,9 +65,9 @@ const ChatHistory = (() => {
             .join('\n')
             .replace(/\n*<hr class="msg-hr">\n*/g, '<hr class="msg-hr">')
             .replace(/\n*<blockquote>([\s\S]*?)<\/blockquote>\n*/g, '<blockquote>$1</blockquote>')
-            .replace(/`([^`]+)`/g, '<code>$1</code>')
-            .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-            .replace(/\*([^*]+)\*/g, '<em>$1</em>')
+            .replace(/`([^`\n]+)`/g, '<code>$1</code>')
+            .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
+            .replace(/\*([^*\n]+)\*/g, '<em>$1</em>')
             .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a class="chat-link" href="$2" target="_blank" rel="noopener noreferrer" title="$2">$1</a>')
             .replace(/(^|[\s(>])(https?:\/\/[^\s<)]+)/g, (_, pfx, url) => {
                 const shortHost = url.replace(/^https?:\/\/(www\.)?/, '').split(/[/?#]/)[0];
@@ -85,7 +85,7 @@ const ChatHistory = (() => {
             });
         }
 
-        html = html.replace(/<\/div>\n+([^\n<]{1,90})\n*/g, '</div><div class="code-footnote">$1</div>');
+        html = html.replace(/<\/pre><\/div>\n+([^\n<]{1,90})\n*/g, '</pre><div class="code-footnote">$1</div></div>');
         return html;
     }
 

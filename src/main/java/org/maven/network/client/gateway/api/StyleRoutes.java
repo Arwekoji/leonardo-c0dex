@@ -108,6 +108,8 @@ public final class StyleRoutes {
                 String name = id;
                 String category = (id.contains("joke") || id.contains("dojo")) ? "special" : defCategory;
                 String icon = Files.exists(dir.resolve("icon.png")) ? Storage.FRONTEND_WEB_THEMES_URL + id + "/icon.png" : "";
+                String sprite = Files.exists(dir.resolve("sprite.png")) ? Storage.FRONTEND_WEB_THEMES_URL + id + "/sprite.png" : "🛒";
+                String errorSprite = Files.exists(dir.resolve("sprite_error.png")) ? Storage.FRONTEND_WEB_THEMES_URL + id + "/sprite_error.png" : "💀";
                 Path metaFile = dir.resolve("theme.json");
                 if (Files.exists(metaFile)) {
                     try {
@@ -115,12 +117,15 @@ public final class StyleRoutes {
                         name = meta.path("name").asString(name);
                         category = meta.path("category").asString(category);
                         icon = meta.path("icon").asString(icon);
+                        sprite = meta.path("sprite").asString(sprite);
+                        errorSprite = meta.path("errorSprite").asString(errorSprite);
                     } catch (Exception ignored) {}
                 }
-                out.put(id, Map.of("id", id, "name", name, "category", category, "icon", icon));
+                out.put(id, Map.of("id", id, "name", name, "category", category, "icon", icon, "sprite", sprite, "errorSprite", errorSprite));
             });
         } catch (Exception ignored) {}
     }
+
 
     private static void handleAvatarRequest(Context ctx, ConfigManager configManager) throws Exception {
         String customPath = ctx.queryParam("customPath");

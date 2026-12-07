@@ -103,11 +103,54 @@ const AgentsRow = (() => {
             applyAvatar(slotEl, roleMeta, slot, chData);
             renderMode(paneEl, roleMeta, chData, onDirty);
 
+            const timeoutInp = paneEl.querySelector('.inp-timeout-sec');
+            if (timeoutInp) {
+                timeoutInp.value = String(Math.max(1, Number(chData.timeoutSec) || 90));
+                timeoutInp.addEventListener('input', () => {
+                    timeoutInp.value = timeoutInp.value.replace(/\D+/g, '');
+                    chData.timeoutSec = Math.max(1, Number(timeoutInp.value) || 1);
+                    onDirty();
+                });
+                timeoutInp.addEventListener('change', () => {
+                    const valid = Math.max(1, Number(timeoutInp.value) || 90);
+                    timeoutInp.value = String(valid);
+                    chData.timeoutSec = valid;
+                    onDirty();
+                });
+            }
+
+            const resetBox = paneEl.querySelector('.reset-chat-inline');
+            const resetInp = paneEl.querySelector('.inp-reset-count');
+            const cdBox = paneEl.querySelector('.cooldown-inline');
             const cdRange = paneEl.querySelector('.inp-cooldown');
             const cdLbl = paneEl.querySelector('.lbl-cooldown');
-            cdRange.value = Number(chData.cooldownSec ?? 5);
-            cdLbl.textContent = cdRange.value + 'с';
-            cdRange.addEventListener('input', () => { chData.cooldownSec = Number(cdRange.value); cdLbl.textContent = cdRange.value + 'с'; onDirty(); });
+
+            if (isNarrator) {
+                if (cdBox) cdBox.style.display = 'none';
+                if (resetBox) resetBox.style.display = 'flex';
+                const syncReset = () => {
+                    const clean = String(resetInp.value || '').replace(/\D+/g, '');
+                    const num = clean === '' ? 0 : Number(clean);
+                    resetInp.value = String(num);
+                    chData.maxMessagesBeforeReset = num;
+                    resetInp.classList.toggle('is-zero', num === 0);
+                };
+                resetInp.value = String(Number(chData.maxMessagesBeforeReset ?? 0));
+                syncReset();
+                resetInp.addEventListener('input', () => { syncReset(); onDirty(); });
+            } else {
+                if (resetBox) resetBox.style.display = 'none';
+                if (cdBox) cdBox.style.display = 'flex';
+                const syncCd = () => {
+                    const val = Number(cdRange.value);
+                    chData.cooldownSec = val;
+                    const jitter = Math.ceil(val * 0.1);
+                    cdLbl.textContent = `${val}с (±${jitter})`;
+                };
+                cdRange.value = Number(chData.cooldownSec ?? 5);
+                syncCd();
+                cdRange.addEventListener('input', () => { syncCd(); onDirty(); });
+            }
 
             const hasAnyPrompt = () => Boolean((chData.systemPrompt || '').trim() || (chData.turnPrompt || '').trim() || (chData.pulsePrompt || '').trim());
             const promptBtn = paneEl.querySelector('.btn-edit-prompt');

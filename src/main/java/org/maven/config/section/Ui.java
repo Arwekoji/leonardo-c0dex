@@ -26,7 +26,7 @@ public record Ui(WindowConfig window, String defaultTheme, int maxChatDomMessage
     }
 
     public record WindowConfig(String title, int width, int height, boolean enableFullscreen, boolean enableDevMode) {
-        public static final String DEFAULT_TITLE = "Leonardo Codex";
+        public static final String DEFAULT_TITLE = "Leonardo C0dex";
         public static final int DEFAULT_MIN_WIDTH = 800;
         public static final int DEFAULT_MIN_HEIGHT = 600;
         public static final boolean DEFAULT_FULLSCREEN = true;

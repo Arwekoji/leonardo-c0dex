@@ -73,6 +73,23 @@
     user-select: none;
 }
 
+.timeout-inline {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 10.5px;
+    color: var(--ink-muted);
+    white-space: nowrap;
+}
+
+.timeout-inline .inp-timeout-sec {
+    width: 42px;
+    padding: 2px 4px;
+    text-align: center;
+    font-family: var(--font-mono);
+    font-weight: 700;
+}
+
 .reset-chat-inline {
     display: flex;
     align-items: center;
@@ -110,4 +127,25 @@
 .btn-edit-prompt.has-prompt {
     border-color: var(--col-leo);
     font-weight: bold;
+}
+.footer-left-slot {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.footer-sep {
+    color: var(--border-ink);
+    opacity: 0.45;
+    font-weight: bold;
+    user-select: none;
+}
+
+.inp-reset-count.is-zero {
+    background: var(--bg-drawer);
+    color: var(--ink-muted);
+    border-style: dashed;
 }

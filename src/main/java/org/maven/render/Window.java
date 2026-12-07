@@ -20,9 +20,26 @@ public class Window {
     public static Webview shell;
     private final TrayManager trayManager = new TrayManager();
 
-    private interface User32Spi extends StdCallLibrary {
-        User32Spi INSTANCE = Native.load("user32", User32Spi.class, W32APIOptions.DEFAULT_OPTIONS);
+    private interface User32Ex extends StdCallLibrary {
+        User32Ex INSTANCE = Native.load("user32", User32Ex.class, W32APIOptions.DEFAULT_OPTIONS);
         boolean SystemParametersInfoW(int uiAction, int uiParam, WinDef.RECT pvParam, int fWinIni);
+        int GetDpiForWindow(WinDef.HWND hwnd);
+        boolean SetWindowPos(WinDef.HWND hWnd, WinDef.HWND hWndInsertAfter, int X, int Y, int cx, int cy, int uFlags);
+    }
+
+    private void applyWorkAreaBounds(WinDef.HWND hwnd, WinDef.RECT workArea, boolean fs, int customW, int customH) {
+        if (hwnd == null) return;
+        int dpi = User32Ex.INSTANCE.GetDpiForWindow(hwnd);
+        double scale = dpi > 0 ? (dpi / 96.0) : 1.0;
+
+        int physMaxW = workArea.right - workArea.left;
+        int physMaxH = workArea.bottom - workArea.top;
+        int targetW = fs ? physMaxW : Math.min((int) Math.round(customW * scale), physMaxW);
+        int targetH = fs ? physMaxH : Math.min((int) Math.round(customH * scale), physMaxH);
+        int targetX = fs ? workArea.left : workArea.left + Math.max(0, (physMaxW - targetW) / 2);
+        int targetY = fs ? workArea.top : workArea.top + Math.max(0, (physMaxH - targetH) / 2);
+
+        User32Ex.INSTANCE.SetWindowPos(hwnd, null, targetX, targetY, targetW, targetH, 0x0004 | 0x0040);
     }
 
     public void open(ConfigManager configManager) {
@@ -30,7 +47,7 @@ public class Window {
         String title = settings.ui().window().title();
 
         WinDef.RECT workArea = new WinDef.RECT();
-        User32Spi.INSTANCE.SystemParametersInfoW(0x0030, 0, workArea, 0);
+        User32Ex.INSTANCE.SystemParametersInfoW(0x0030, 0, workArea, 0);
         int maxW = Math.max(800, workArea.right - workArea.left);
         int maxH = Math.max(600, workArea.bottom - workArea.top);
 
@@ -44,6 +61,8 @@ public class Window {
                 .height(initH)
                 .enableDeveloperTools(settings.ui().window().enableDevMode())
                 .build();
+
+        final WinDef.HWND[] hwndRef = new WinDef.HWND[1];
 
         try {
             Path iconPath = Storage.FRONTEND_FILE_APP_ICON.toAbsolutePath();
@@ -60,12 +79,10 @@ public class Window {
             shell.bind("nativeSetFullscreen", (args) -> {
                 boolean nextFs = args != null && args.contains("true");
                 Settings cur = configManager.getSettings();
-                int targetW = nextFs ? maxW : Math.max(800, Math.min(cur.ui().window().width(), maxW));
-                int targetH = nextFs ? maxH : Math.max(600, Math.min(cur.ui().window().height(), maxH));
                 Ui.WindowConfig nextWin = new Ui.WindowConfig(cur.ui().window().title(), cur.ui().window().width(), cur.ui().window().height(), nextFs, cur.ui().window().enableDevMode());
                 configManager.setSettings(new Settings(new Ui(nextWin, cur.ui().defaultTheme(), cur.ui().maxChatDomMessages(), cur.ui().fontScalePercent()), cur.logic(), cur.network(), cur.storage()));
                 configManager.saveSettingsFile();
-                shell.dispatch(() -> shell.setSize(targetW, targetH));
+                shell.dispatch(() -> applyWorkAreaBounds(hwndRef[0], workArea, nextFs, nextWin.width(), nextWin.height()));
                 return "true";
             });
 
@@ -109,8 +126,9 @@ public class Window {
 
             shell.dispatch(() -> {
                 long rawPtr = shell.nativeWindowPointer().address();
-                WinDef.HWND hwnd = new WinDef.HWND(Pointer.createConstant(rawPtr));
-                trayManager.attach(hwnd, title, Storage.FRONTEND_FILE_APP_ICON.toString());
+                hwndRef[0] = new WinDef.HWND(Pointer.createConstant(rawPtr));
+                trayManager.attach(hwndRef[0], title, Storage.FRONTEND_FILE_APP_ICON.toString());
+                applyWorkAreaBounds(hwndRef[0], workArea, fs, initW, initH);
             });
 
             shell.navigate("http://localhost:" + settings.network().serverPort() + Storage.FRONTEND_DESKTOP_ENTRY_ROUTE);

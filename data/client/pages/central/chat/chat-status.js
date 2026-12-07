@@ -24,12 +24,20 @@ const ChatStatusController = (() => {
             desc: 'Импульс мира: продвинуть время и события окружения без действия игрока (поле ввода блокируется)'
         }
     ];
-    const THEME_SPRITES = {
-        'dojo-joke': '🛹', 'tl01-stone': '🦣', 'tl02-bronze': '🐎', 'tl03-medieval': '🛒',
-        'tl04-windage': '⛵', 'tl05-industrial': '🚂', 'tl06-mechanic': '🚗',
-        'tl07-atomic': '✈️', 'tl08-digital': '📡', 'tl09-nanotech': '🛸',
-        'tl10-cyberpunk': '🏍️', 'tl11-exotic': '🌀', 'tl12-fantasy': '🐉'
-    };
+    function updateSprite(hasError = false) {
+        const sprite = document.getElementById('presenceAnimSprite');
+        if (!sprite) return;
+        const themeId = DataStore.state.activeThemeId || 'tl03-medieval';
+        const themeObj = (DataStore.state.themes || []).find(t => t.id === themeId);
+        const asset = hasError ? (themeObj?.errorSprite || '💀') : (themeObj?.sprite || '🛒');
+
+        sprite.classList.toggle('is-halted', hasError);
+        if (asset.startsWith('/') || asset.startsWith('http')) {
+            sprite.innerHTML = `<img src="${asset}" style="height:16px;width:auto;vertical-align:middle;" alt="">`;
+        } else {
+            sprite.textContent = asset;
+        }
+    }
 
     let modeIndex = 0;
     let roster = [];
@@ -64,13 +72,6 @@ const ChatStatusController = (() => {
         if (sendBtn) sendBtn.disabled = isOrchestraBusy;
     }
 
-    function updateSprite() {
-        const sprite = document.getElementById('presenceAnimSprite');
-        if (!sprite) return;
-        const themeId = DataStore.state.activeThemeId || 'tl03-medieval';
-        sprite.textContent = THEME_SPRITES[themeId] || '🛒';
-    }
-
     function renderRoster() {
         const box = document.getElementById('agentStatusBadges');
         const presenceBar = document.getElementById('narratorPresenceBar');
@@ -90,7 +91,8 @@ const ChatStatusController = (() => {
             if (ag.state === 'WORKING') {
                 if (!workStartedAt.has(ag.role)) workStartedAt.set(ag.role, now);
                 const sec = Math.floor((now - workStartedAt.get(ag.role)) / 1000);
-                if (sec >= 15) {
+                const slowThreshold = Math.max(1, Number(ag.slowAfterSec) || 90);
+                if (sec >= slowThreshold) {
                     cls = 'st-slow';
                     tip = `Не отвечает уже ${sec} секунд`;
                 } else {
@@ -114,12 +116,18 @@ const ChatStatusController = (() => {
         const narrator = roster.find(a => a.role === 'narrator');
         if (narrator) ChatHistory.setNarratorProfile(narrator);
 
+        const isAutonomous = Boolean(narrator?.autonomous);
+        const isErrState = (st) => st === 'ERROR' || st === 'DISCONNECTED';
+        const narratorBroken = !narrator || isErrState(narrator.state);
+        const subAgentBroken = !isAutonomous && roster.some(a => a.role !== 'narrator' && isErrState(a.state));
+        const anyCriticalError = narratorBroken || subAgentBroken;
+
         if (presenceBar && presenceLbl) {
-            updateSprite();
-            if (!narrator || narrator.state === 'DISCONNECTED' || narrator.state === 'ERROR') {
+            updateSprite(anyCriticalError);
+            if (anyCriticalError) {
                 presenceBar.style.display = 'flex';
                 presenceLbl.className = 'presence-status-label st-offline';
-                presenceLbl.textContent = 'Не подключен';
+                presenceLbl.textContent = narratorBroken ? 'Не подключен' : 'Сбой субагента';
             } else if (narrator.state === 'WAITING') {
                 presenceBar.style.display = 'flex';
                 presenceLbl.className = 'presence-status-label st-waiting';

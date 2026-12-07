@@ -24,14 +24,19 @@ const AgentsStore = (() => {
             apiEndpoint: 'https://openrouter.ai', apiModel: '', apiKey: '', temperature: 0.7, maxTokens: 2048, customHeaders: '',
             localEndpoint: 'http://127.0.0.1:11434', localModel: '',
             turnPrompt: '', pulsePrompt: '',
-            cooldownSec: 5, maxMessagesBeforeReset: 0, systemPrompt: '', injectPromptOnFirstMsg: true
+            timeoutSec: 90, cooldownSec: 5, maxMessagesBeforeReset: 0, systemPrompt: '', injectPromptOnFirstMsg: true
         };
     }
 
     function createDefaultState() {
         const res = {};
         ROLES.forEach(r => {
-            res[r.id] = { allowParallel: r.id !== 'narrator', primary: defaultChannel(true), fallback: defaultChannel(false) };
+            res[r.id] = {
+                autonomous: false,
+                allowParallel: r.id !== 'narrator',
+                primary: defaultChannel(true),
+                fallback: defaultChannel(false)
+            };
         });
         return res;
     }
@@ -46,6 +51,7 @@ const AgentsStore = (() => {
                 const loaded = await r.json();
                 ROLES.forEach(role => {
                     if (!loaded[role.id]) return;
+                    if (typeof loaded[role.id].autonomous === 'boolean') data[role.id].autonomous = loaded[role.id].autonomous;
                     if (typeof loaded[role.id].allowParallel === 'boolean') data[role.id].allowParallel = loaded[role.id].allowParallel;
                     if (loaded[role.id].primary) Object.assign(data[role.id].primary, loaded[role.id].primary);
                     if (loaded[role.id].fallback) Object.assign(data[role.id].fallback, loaded[role.id].fallback);

@@ -1,5 +1,5 @@
 /**
- * Модальное окно редактирования промптов агента (для Рассказчика: Приветственный, Сопроводительный и Импульс).
+ * Модальное окно редактирования промптов агента.
  */
 function openAgentPromptModal(roleMeta, slot, chData, onApply) {
     document.getElementById('agentPromptModal')?.remove();
@@ -29,13 +29,17 @@ function openAgentPromptModal(roleMeta, slot, chData, onApply) {
         `
         : `
             <div class="field-group">
-                <label>Системный промпт роли (${roleMeta.title})</label>
-                <textarea class="mini-input agent-prompt-textarea" id="inpPromptWelcome" placeholder="Системная инструкция роли...">${esc(chData.systemPrompt)}</textarea>
+                <label>Приветственный промпт (при старте нового чата)</label>
+                <textarea class="mini-input agent-prompt-textarea" id="inpPromptWelcome" style="min-height:110px;" placeholder="Системная установка роли при старте нового чата...">${esc(chData.systemPrompt)}</textarea>
+            </div>
+            <div class="field-group">
+                <label>Сопроводительный промпт (к каждому обычному ходу)</label>
+                <textarea class="mini-input agent-prompt-textarea" id="inpPromptTurn" style="min-height:100px;" placeholder="Инструкция анализа на каждый ход агента...">${esc(chData.turnPrompt)}</textarea>
             </div>
             <label class="toggle-row" style="padding:0;font-size:11px;">
                 <input type="checkbox" class="toggle-input" id="chkInjectFirst" ${chData.injectPromptOnFirstMsg !== false ? 'checked' : ''}>
                 <span class="toggle-pill"></span>
-                <span>Вклеивать в 1-е сообщение при старте нового чата</span>
+                <span>Вклеивать приветственный промпт в 1-е сообщение</span>
             </label>
         `;
 

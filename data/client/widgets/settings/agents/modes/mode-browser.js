@@ -16,11 +16,6 @@ function renderAgentBrowserTab(container, chData, browserCache, onDirty, onRefre
             <select class="mini-input sel-tab" title="Открытые вкладки с поддержкой драйверов ИИ" disabled></select>
             <span class="proto-status-badge" title="Статус обнаружения драйвера и вкладки">❌</span>
         </div>
-        <div class="reset-chat-inline" title="Создавать новый чистый чат каждые N сообщений (0 = не сбрасывать)">
-            <span>Новый чат каждые:</span>
-            <input type="number" class="mini-input inp-reset-count" min="0" max="100" value="${Number(chData.maxMessagesBeforeReset ?? 0)}">
-            <span>сообщ.</span>
-        </div>
     `;
 
     const selBrowser = container.querySelector('.sel-browser');
@@ -124,9 +119,5 @@ function renderAgentBrowserTab(container, chData, browserCache, onDirty, onRefre
     container.querySelector('.btn-refresh-browsers').addEventListener('click', () => onRefresh());
     container.querySelector('.btn-launch-browser').addEventListener('click', () => {
         if (onLaunch) onLaunch(chData.browserId || '', chData);
-    });
-    container.querySelector('.inp-reset-count').addEventListener('input', (e) => {
-        chData.maxMessagesBeforeReset = Math.max(0, Number(e.target.value) || 0);
-        onDirty();
     });
 }
