@@ -2,13 +2,16 @@
   "id": "chatgpt",
   "tag": "GPT",
   "name": "ChatGPT",
-  "urlPatterns": ["chatgpt.com", "https://openai.com"],
+  "urlPatterns": ["chatgpt.com", "chat.openai.com"],
   "selectors": {
     "input": "#prompt-textarea, div[contenteditable='true']",
     "sendButton": "button[data-testid='send-button'], button[aria-label*='Send']",
+    "userContainer": "[data-message-author-role='user']",
     "replyContainer": "[data-message-author-role='assistant']",
-    "newChatButton": "a[href='/'], button[data-testid='create-new-chat-button']"
-  },
-  "stripPrefixes": [],
-  "stripSuffixes": []
+    "newChatButton": "a[href='/'], button[data-testid='create-new-chat-button']",
+    "exclude": [
+      "[data-testid='webpage-citation-pill']",
+      "sup"
+    ]
+  }
 }

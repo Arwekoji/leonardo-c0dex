@@ -135,15 +135,28 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
 
     const userInput = document.getElementById('userInput');
+    const autoResizeInput = () => {
+        if (!userInput) return;
+        userInput.style.height = 'auto';
+        userInput.style.height = Math.min(userInput.scrollHeight, 120) + 'px';
+    };
+    userInput?.addEventListener('input', autoResizeInput);
+
     const sendTurn = () => {
         const text = userInput.value.trim();
         if (CoreActions.sendPlayerTurn(text)) {
             ChatHistory.append('player', text);
             userInput.value = '';
+            autoResizeInput();
         }
     };
     document.getElementById('sendBtn')?.addEventListener('click', sendTurn);
-    userInput?.addEventListener('keydown', (e) => { if (e.key === 'Enter') sendTurn(); });
+    userInput?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            sendTurn();
+        }
+    });
 
     const netDot = document.getElementById('netStatusDot');
     const pipelineState = document.getElementById('pipelineState');
@@ -162,9 +175,12 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (packet.event === 'STATUS') {
                 const clock = document.getElementById('worldClock');
                 if (clock) clock.textContent = `Ход #${packet.worldVersion} • ${packet.status === 'BUSY' ? 'Оркестр работает...' : 'Ожидание игрока'}`;
+            } else if (packet.event === 'SNAPSHOT' && packet.payload) {
+                const list = typeof packet.payload === 'string' ? JSON.parse(packet.payload) : packet.payload;
+                ChatHistory.loadSnapshot(list);
             } else if (packet.event === 'STATE_UPDATE' && packet.payload) {
                 const res = typeof packet.payload === 'string' ? JSON.parse(packet.payload) : packet.payload;
-                ChatHistory.append('narrator', res.narrator, res.tags || []);
+                ChatHistory.append('narrator', res.narrator, res.tags || [], res.codeBlocks || []);
             } else if (packet.event === 'ERROR' && packet.payload) {
                 ChatHistory.append('system-note', `⚠️ Сбой оркестра: ${packet.payload}`);
             }

@@ -62,7 +62,7 @@ public class Initializer {
             SocketGateway socketGateway = new SocketGateway(config.getSettings().network(), mapper, guard, worldState);
             TurnCoordinator turnCoordinator = new TurnCoordinator(config, socketGateway, worldState, mapper);
             socketGateway.setPacketListener(turnCoordinator::handlePacket);
-
+            socketGateway.setConnectListener(turnCoordinator::onClientConnected);
 
             WebGateway gateway = new WebGateway();
             gateway.start(config, guard, socketGateway, mapper);

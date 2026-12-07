@@ -2,13 +2,17 @@
   "id": "gemini",
   "tag": "GEMINI",
   "name": "Google Gemini",
-  "urlPatterns": ["https://google.com"],
+  "urlPatterns": ["gemini.google.com"],
   "selectors": {
     "input": "div[contenteditable='true'][role='textbox'], rich-textarea div[contenteditable='true']",
     "sendButton": "button[aria-label*='Send'], button[aria-label*='Отправить'], button.send-button",
+    "userContainer": "user-query, .user-query-container",
     "replyContainer": "message-content",
-    "newChatButton": "a[href='/app'], button[aria-label*='New chat'], button[aria-label*='Новый чат']"
-  },
-  "stripPrefixes": [],
-  "stripSuffixes": []
+    "newChatButton": "a[href='/app'], button[aria-label*='New chat'], button[aria-label*='Новый чат']",
+    "exclude": [
+      "sources-carousel-inline",
+      "sup",
+      ".response-footer"
+    ]
+  }
 }

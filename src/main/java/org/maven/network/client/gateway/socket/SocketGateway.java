@@ -18,6 +18,7 @@ import tools.jackson.databind.exc.ValueInstantiationException;
 
 import java.security.GeneralSecurityException;
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 
 /**
  * Шлюз WebSocket-соединений: приём трафика, валидация, расшифровка и передача пакетов в ядро
@@ -29,6 +30,7 @@ public class SocketGateway {
     private final World worldState;
 
     private volatile BiConsumer<Session, Packet.FromClient> packetListener;
+    private volatile Consumer<Session> connectListener;
     private volatile Network config;
 
     public SocketGateway(Network config, ObjectMapper mapper, ConnectionGuard guard, World worldState) {
@@ -46,6 +48,10 @@ public class SocketGateway {
         this.packetListener = packetListener;
     }
 
+    public void setConnectListener(Consumer<Session> connectListener) {
+        this.connectListener = connectListener;
+    }
+
     public void onConnect(WsConnectContext ctx) {
         String rawToken = guard.resolveToken(ctx.queryParam("token"));
         if (rawToken == null) {
@@ -58,6 +64,9 @@ public class SocketGateway {
         Session session = new Session(rawToken, config, ctx);
         registry.register(ctx.sessionId(), session);
         registry.sendPacket(session, Packet.FromServer.status(worldState.currentTurn(), EntityId.SYSTEM_CORE, registry.busyFlag()));
+
+        Consumer<Session> onConnectCb = this.connectListener;
+        if (onConnectCb != null) onConnectCb.accept(session);
     }
 
     public void onMessage(WsMessageContext ctx) {
@@ -105,13 +114,8 @@ public class SocketGateway {
         }
     }
 
-    public void onClose(WsCloseContext ctx) {
-        registry.remove(ctx.sessionId());
-    }
-
-    public void onError(WsErrorContext ctx) {
-        registry.remove(ctx.sessionId());
-    }
+    public void onClose(WsCloseContext ctx) { registry.remove(ctx.sessionId()); }
+    public void onError(WsErrorContext ctx) { registry.remove(ctx.sessionId()); }
 
     private void sendError(Session session, String reason) {
         registry.sendPacket(session, Packet.FromServer.error(worldState.currentTurn(), EntityId.SYSTEM_CORE, reason, registry.busyFlag()));

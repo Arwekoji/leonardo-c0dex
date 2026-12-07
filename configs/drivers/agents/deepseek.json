@@ -2,13 +2,16 @@
   "id": "deepseek",
   "tag": "DEEPSEEK",
   "name": "DeepSeek Chat",
-  "urlPatterns": ["https://deepseek.com"],
+  "urlPatterns": ["chat.deepseek.com"],
   "selectors": {
     "input": "textarea",
     "sendButton": "div[role='button'][aria-disabled='false']",
+    "userContainer": "div[class*='fbb737a4'], [data-role='user']",
     "replyContainer": ".ds-markdown",
-    "newChatButton": "div[class*='new-chat'], button[aria-label*='New chat']"
-  },
-  "stripPrefixes": [],
-  "stripSuffixes": []
+    "newChatButton": "div[class*='new-chat'], button[aria-label*='New chat']",
+    "exclude": [
+      ".ds-markdown-cite",
+      "sup"
+    ]
+  }
 }
