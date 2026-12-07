@@ -1935,15 +1935,28 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
 
     const userInput = document.getElementById('userInput');
+    const autoResizeInput = () => {
+        if (!userInput) return;
+        userInput.style.height = 'auto';
+        userInput.style.height = Math.min(userInput.scrollHeight, 120) + 'px';
+    };
+    userInput?.addEventListener('input', autoResizeInput);
+
     const sendTurn = () => {
         const text = userInput.value.trim();
         if (CoreActions.sendPlayerTurn(text)) {
             ChatHistory.append('player', text);
             userInput.value = '';
+            autoResizeInput();
         }
     };
     document.getElementById('sendBtn')?.addEventListener('click', sendTurn);
-    userInput?.addEventListener('keydown', (e) => { if (e.key === 'Enter') sendTurn(); });
+    userInput?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            sendTurn();
+        }
+    });
 
     const netDot = document.getElementById('netStatusDot');
     const pipelineState = document.getElementById('pipelineState');
@@ -1962,9 +1975,12 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (packet.event === 'STATUS') {
                 const clock = document.getElementById('worldClock');
                 if (clock) clock.textContent = `Ход #${packet.worldVersion} • ${packet.status === 'BUSY' ? 'Оркестр работает...' : 'Ожидание игрока'}`;
+            } else if (packet.event === 'SNAPSHOT' && packet.payload) {
+                const list = typeof packet.payload === 'string' ? JSON.parse(packet.payload) : packet.payload;
+                ChatHistory.loadSnapshot(list);
             } else if (packet.event === 'STATE_UPDATE' && packet.payload) {
                 const res = typeof packet.payload === 'string' ? JSON.parse(packet.payload) : packet.payload;
-                ChatHistory.append('narrator', res.narrator, res.tags || []);
+                ChatHistory.append('narrator', res.narrator, res.tags || [], res.codeBlocks || []);
             } else if (packet.event === 'ERROR' && packet.payload) {
                 ChatHistory.append('system-note', `⚠️ Сбой оркестра: ${packet.payload}`);
             }
@@ -2523,31 +2539,64 @@ const ChatHistory = (() => {
         tagTooltip.style.display = 'none';
     }
 
-    function formatMarkdownSafe(rawText) {
+    function highlightSyntax(escapedCode) {
+        const tokens = [];
+        const hold = (cls, match) => {
+            tokens.push(`<span class="hl-${cls}">${match}</span>`);
+            return `@@HL${tokens.length - 1}@@`;
+        };
+        let s = escapedCode
+            .replace(/(\/\/[^\n]*|\/\*[\s\S]*?\*\/|#[^\n]*)/g, m => hold('com', m))
+            .replace(/(&quot;(?:\\.|[^&])*?&quot;|&#39;(?:\\.|[^&])*?&#39;|`(?:\\.|[^`])*?`)/g, m => hold('str', m))
+            .replace(/(&lt;\/?[a-zA-Z0-9-]+(?:\s[^&]*?)?&gt;)/g, m => hold('tag', m))
+            .replace(/\b(const|let|var|function|return|if|else|for|while|switch|case|break|continue|new|try|catch|finally|throw|async|await|import|export|from|class|extends|public|private|protected|static|final|void|int|long|float|double|boolean|String|record|null|true|false|undefined|this|super)\b/g, m => hold('kw', m))
+            .replace(/\b(\d+(?:\.\d+)?[fLdD]?)\b/g, m => hold('num', m));
+
+        tokens.forEach((tok, i) => { s = s.replace(`@@HL${i}@@`, tok); });
+        return s;
+    }
+
+    function formatMarkdownSafe(rawText, codeBlocks = []) {
         const div = document.createElement('div');
         div.textContent = rawText;
-        return div.innerHTML
+        let html = div.innerHTML
             .split('\n')
             .map(line => {
                 const t = line.trim();
+                if (t === '---' || t === '***') return '<hr class="msg-hr">';
                 if (t.startsWith('### ') || t.startsWith('#### ')) return `<h4>${t.replace(/^#{3,4}\s+/, '')}</h4>`;
                 if (t.startsWith('## ') || t.startsWith('# ')) return `<h3>${t.replace(/^#{1,2}\s+/, '')}</h3>`;
+                if (t.startsWith('&gt; ')) return `<blockquote>${t.slice(5)}</blockquote>`;
                 return line;
             })
             .join('\n')
+            .replace(/\n*<hr class="msg-hr">\n*/g, '<hr class="msg-hr">')
+            .replace(/\n*<blockquote>([\s\S]*?)<\/blockquote>\n*/g, '<blockquote>$1</blockquote>')
             .replace(/`([^`]+)`/g, '<code>$1</code>')
             .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
             .replace(/\*([^*]+)\*/g, '<em>$1</em>')
             .replace(/\n{3,}/g, '\n\n');
-    }
 
+        if (Array.isArray(codeBlocks)) {
+            codeBlocks.forEach((cb, i) => {
+                const tmp = document.createElement('div');
+                tmp.textContent = cb.code || '';
+                const badge = cb.lang ? `<div class="code-lang-badge">${cb.lang.toUpperCase()}</div>` : '';
+                const blockHtml = `<div class="code-block-wrap">${badge}<pre><code>${highlightSyntax(tmp.innerHTML)}</code></pre></div>`;
+                html = html.replace(new RegExp(`\\n?\\u001F${i}\\u001F\\n?`), blockHtml);
+            });
+        }
+
+        html = html.replace(/<\/div>\n+([^\n<]{1,90})\n*/g, '</div><div class="code-footnote">$1</div>');
+        return html;
+    }
     function buildMsgNode(item) {
         const div = document.createElement('div');
         div.className = `msg ${item.cls}`;
 
-        if (item.text) {
+        if (item.text || (Array.isArray(item.codeBlocks) && item.codeBlocks.length > 0)) {
             const bodyEl = document.createElement('div');
-            bodyEl.innerHTML = formatMarkdownSafe(item.text);
+            bodyEl.innerHTML = formatMarkdownSafe(item.text || '', item.codeBlocks || []);
             div.appendChild(bodyEl);
         }
 
@@ -2627,17 +2676,16 @@ const ChatHistory = (() => {
         syncControls();
     }
 
-    function append(cls, text, tags = []) {
-        if (!text && (!tags || tags.length === 0)) return;
+    function append(cls, text, tags = [], codeBlocks = []) {
+        if (!text && (!tags || tags.length === 0) && (!codeBlocks || codeBlocks.length === 0)) return;
         const stream = document.getElementById('chatStream');
         const limit = getLimit();
-        const item = { cls, text, tags };
+        const item = { cls, text, tags, codeBlocks };
         history.push(item);
 
         if (!stream) return;
         stream.appendChild(buildMsgNode(item));
 
-        // Если пользователь не открывал старый кэш — поддерживаем окно ровно из limit последних сообщений
         if ((history.length - renderedStartIdx) === limit + 1 && stream.firstChild) {
             stream.removeChild(stream.firstChild);
             renderedStartIdx++;
@@ -2645,6 +2693,17 @@ const ChatHistory = (() => {
 
         stream.scrollTop = stream.scrollHeight;
         syncControls();
+    }
+
+    function loadSnapshot(items) {
+        if (!Array.isArray(items)) return;
+        history.length = 0;
+        items.forEach(it => {
+            if (it && (it.text || (Array.isArray(it.tags) && it.tags.length > 0) || (Array.isArray(it.codeBlocks) && it.codeBlocks.length > 0))) {
+                history.push({ cls: it.cls || 'narrator', text: it.text || '', tags: it.tags || [], codeBlocks: it.codeBlocks || [] });
+            }
+        });
+        trimToWindowAndScrollBottom();
     }
 
     function init() {
@@ -2655,7 +2714,7 @@ const ChatHistory = (() => {
         });
     }
 
-    return { init, append, unpinTooltip, hasPinnedTooltip: () => Boolean(pinnedTagEl) };
+    return { init, append, loadSnapshot, unpinTooltip, hasPinnedTooltip: () => Boolean(pinnedTagEl) };
 })();
 
 ```
@@ -2702,6 +2761,16 @@ const ChatHistory = (() => {
     line-height: 1.3;
     border-bottom: 1px dashed rgba(92, 70, 50, 0.25);
     padding-bottom: 2px;
+}
+
+.msg blockquote {
+    margin: 6px 0;
+    padding: 6px 12px;
+    background: var(--bg-panel-alt);
+    border-left: 3px solid var(--col-sensei);
+    border-radius: 0 3px 3px 0;
+    font-style: italic;
+    color: var(--ink-muted);
 }
 
 .msg h3 { font-size: 16.5px; }
@@ -2861,6 +2930,88 @@ const ChatHistory = (() => {
     border-color: var(--col-leo);
 }
 
+/* МНОГОСТРОЧНЫЙ ВВОД И КОМПАКТНЫЕ БЛОКИ КОДА */
+textarea.text-input {
+    resize: none;
+    overflow-y: auto;
+    min-height: 34px;
+    max-height: 120px;
+    line-height: 1.35;
+    padding-top: 7px;
+    padding-bottom: 7px;
+    font-family: inherit;
+}
+
+.msg pre {
+    margin: 4px 0;
+    padding: 8px 10px;
+    max-height: 340px;
+    overflow: auto;
+    background: rgba(25, 20, 15, 0.85);
+    color: #e6dfd5;
+    border: 1px solid var(--border-ink);
+    border-radius: 4px;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    line-height: 1.35;
+    white-space: pre;
+}
+
+.msg pre code {
+    background: transparent;
+    padding: 0;
+    border: none;
+    color: inherit;
+    font-size: inherit;
+}
+
+.msg .code-footnote {
+    margin: 2px 0 6px 2px;
+    font-size: 11px;
+    font-style: italic;
+    color: var(--ink-muted);
+    line-height: 1.25;
+}
+
+/* БЕЙДЖ ЯЗЫКА, ПОДСВЕТКА КОДА И РАЗДЕЛИТЕЛЬ */
+.code-block-wrap {
+    position: relative;
+    margin: 4px 0;
+}
+.code-block-wrap pre {
+    margin: 0;
+    padding-top: 22px;
+}
+.code-lang-badge {
+    position: absolute;
+    top: 0;
+    right: 0;
+    padding: 2px 8px;
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    color: #b8aea0;
+    background: rgba(45, 38, 30, 0.95);
+    border-bottom-left-radius: 4px;
+    border-top-right-radius: 3px;
+    border-left: 1px solid var(--border-ink);
+    border-bottom: 1px solid var(--border-ink);
+    pointer-events: none;
+    z-index: 2;
+}
+.hl-kw  { color: #e09f5a; font-weight: 600; }
+.hl-str { color: #9ec87a; }
+.hl-com { color: #7e776d; font-style: italic; }
+.hl-num { color: #7bb6d9; }
+.hl-tag { color: #d97b7b; }
+
+.msg-hr {
+    border: none;
+    border-top: 1px dashed var(--border-ink);
+    margin: 8px 0;
+    opacity: 0.65;
+}
 ```
 
 ---
@@ -2887,7 +3038,7 @@ const ChatHistory = (() => {
 
 <div class="input-area">
   <button class="tray-chip" id="inputTrayChip" title="Открыть лоток дайсов">🎲 <span id="trayChipCount">0</span></button>
-  <input type="text" class="text-input" id="userInput" placeholder="Опишите действие персонажа...">
+  <textarea class="text-input" id="userInput" rows="1" placeholder="Опишите действие персонажа..."></textarea>
   <button class="send-btn" id="sendBtn">Ход</button>
 </div>
 

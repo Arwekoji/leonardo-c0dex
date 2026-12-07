@@ -30,6 +30,7 @@ src/main/java/org/maven/network/package-info.java
 src/main/java/org/maven/network/agents/bridges/Bridge.java
 src/main/java/org/maven/network/agents/bridges/api/BridgeHttpApi.java
 src/main/java/org/maven/network/agents/bridges/browser/BridgeBrowserTab.java
+src/main/java/org/maven/network/agents/bridges/browser/DomScripts.java
 src/main/java/org/maven/network/agents/bridges/browser/DriverRegistry.java
 src/main/java/org/maven/network/agents/bridges/browser/TabFinder.java
 src/main/java/org/maven/network/agents/bridges/local/BridgeLocalNet.java
@@ -167,9 +168,9 @@ src/main/java/org/maven/util/service/reader/ReaderFile.java
     "allowParallel" : false,
     "primary" : {
       "enabled" : true,
-      "name" : "123",
-      "accentColor" : "",
-      "customAvatar" : "",
+      "name" : "Кусс",
+      "accentColor" : "#1f06e0",
+      "customAvatar" : "data:image/webp;base64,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",
       "protocol" : "BROWSER_TAB",
       "hiddenService" : "gemini",
       "hiddenUrl" : "https://google.com",
@@ -215,8 +216,7 @@ src/main/java/org/maven/util/service/reader/ReaderFile.java
       "maxMessagesBeforeReset" : 0,
       "systemPrompt" : "",
       "injectPromptOnFirstMsg" : true
-    },
-    "autonomous" : true
+    }
   },
   "mechanic" : {
     "allowParallel" : true,
@@ -464,17 +464,19 @@ src/main/java/org/maven/util/service/reader/ReaderFile.java
   "id": "chatgpt",
   "tag": "GPT",
   "name": "ChatGPT",
-  "urlPatterns": ["chatgpt.com", "https://openai.com"],
+  "urlPatterns": ["chatgpt.com", "chat.openai.com"],
   "selectors": {
     "input": "#prompt-textarea, div[contenteditable='true']",
     "sendButton": "button[data-testid='send-button'], button[aria-label*='Send']",
+    "userContainer": "[data-message-author-role='user']",
     "replyContainer": "[data-message-author-role='assistant']",
-    "newChatButton": "a[href='/'], button[data-testid='create-new-chat-button']"
-  },
-  "stripPrefixes": [],
-  "stripSuffixes": []
+    "newChatButton": "a[href='/'], button[data-testid='create-new-chat-button']",
+    "exclude": [
+      "[data-testid='webpage-citation-pill']",
+      "sup"
+    ]
+  }
 }
-
 ```
 
 ---
@@ -484,17 +486,19 @@ src/main/java/org/maven/util/service/reader/ReaderFile.java
   "id": "deepseek",
   "tag": "DEEPSEEK",
   "name": "DeepSeek Chat",
-  "urlPatterns": ["https://deepseek.com"],
+  "urlPatterns": ["chat.deepseek.com"],
   "selectors": {
     "input": "textarea",
     "sendButton": "div[role='button'][aria-disabled='false']",
+    "userContainer": "div[class*='fbb737a4'], [data-role='user']",
     "replyContainer": ".ds-markdown",
-    "newChatButton": "div[class*='new-chat'], button[aria-label*='New chat']"
-  },
-  "stripPrefixes": [],
-  "stripSuffixes": []
+    "newChatButton": "div[class*='new-chat'], button[aria-label*='New chat']",
+    "exclude": [
+      ".ds-markdown-cite",
+      "sup"
+    ]
+  }
 }
-
 ```
 
 ---
@@ -504,17 +508,20 @@ src/main/java/org/maven/util/service/reader/ReaderFile.java
   "id": "gemini",
   "tag": "GEMINI",
   "name": "Google Gemini",
-  "urlPatterns": ["https://google.com"],
+  "urlPatterns": ["gemini.google.com"],
   "selectors": {
     "input": "div[contenteditable='true'][role='textbox'], rich-textarea div[contenteditable='true']",
     "sendButton": "button[aria-label*='Send'], button[aria-label*='Отправить'], button.send-button",
+    "userContainer": "user-query, .user-query-container",
     "replyContainer": "message-content",
-    "newChatButton": "a[href='/app'], button[aria-label*='New chat'], button[aria-label*='Новый чат']"
-  },
-  "stripPrefixes": [],
-  "stripSuffixes": []
+    "newChatButton": "a[href='/app'], button[aria-label*='New chat'], button[aria-label*='Новый чат']",
+    "exclude": [
+      "sources-carousel-inline",
+      "sup",
+      ".response-footer"
+    ]
+  }
 }
-
 ```
 
 ---
@@ -524,26 +531,20 @@ src/main/java/org/maven/util/service/reader/ReaderFile.java
   "id": "google_ai",
   "tag": "GOOGLE",
   "name": "Google AI Mode",
-  "urlPatterns": ["https://google.com", "google.ru/search", "https://google.com", "google.ru/aimode"],
+  "urlPatterns": ["google.com/search", "google.ru/search", "google./aimode", "google.ru/aimode"],
   "selectors": {
-    "input": "textarea[name='q'], div[contenteditable='true'], textarea",
-    "sendButton": "button[aria-label*='Отправить'], button[aria-label*='Send'], button[type='submit']",
+    "input": "textarea[placeholder*='Задайте'], textarea[placeholder*='Ask'], div[contenteditable='true'], textarea",
+    "sendButton": "button[aria-label*='Отправить'], button[aria-label*='Send']",
+    "userContainer": "",
     "replyContainer": "div[data-subtree='aimc'], div[data-attrid='wa:/description']",
-    "newChatButton": "a[href*='udm=50']"
-  },
-  "stripPrefixes": [
-    "Ответ в режиме ИИ",
-    "AI Overview"
-  ],
-  "stripSuffixes": [
-    "Показать ещё",
-    "Перейти к предыдущему запросу",
-    "Задайте вопрос",
-    "Ask anything",
-    "Создать общедоступную ссылку"
-  ]
+    "newChatButton": "",
+    "exclude": [
+      "g-scrolling-carousel",
+      "sup",
+      "a"
+    ]
+  }
 }
-
 ```
 
 ---
@@ -613,7 +614,7 @@ public class Initializer {
             SocketGateway socketGateway = new SocketGateway(config.getSettings().network(), mapper, guard, worldState);
             TurnCoordinator turnCoordinator = new TurnCoordinator(config, socketGateway, worldState, mapper);
             socketGateway.setPacketListener(turnCoordinator::handlePacket);
-
+            socketGateway.setConnectListener(turnCoordinator::onClientConnected);
 
             WebGateway gateway = new WebGateway();
             gateway.start(config, guard, socketGateway, mapper);
@@ -1633,15 +1634,12 @@ import java.net.http.HttpClient;
 import java.net.http.WebSocket;
 import java.nio.file.Path;
 import java.time.Duration;
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CompletionStage;
-import java.util.concurrent.TimeUnit;
+import java.util.*;
+import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Мост управления внешней вкладкой браузера по спецификации драйвера (configs/drivers/agents/*.json)
+ * Мост управления внешней вкладкой браузера по спецификации DOM-драйвера
  */
 public class BridgeBrowserTab implements Bridge {
     private final HttpClient httpClient = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
@@ -1651,80 +1649,76 @@ public class BridgeBrowserTab implements Bridge {
 
     private record MatchedTab(String wsUrl, String url, DriverRegistry.DriverSpec driver) {}
 
-    public BridgeBrowserTab(ObjectMapper mapper) {
-        this(mapper, Storage.DEFAULT_DATA_MOD);
-    }
-
-    public BridgeBrowserTab(ObjectMapper mapper, Path modsRootDir) {
-        this.mapper = mapper;
-        this.modsRootDir = modsRootDir;
-    }
+    public BridgeBrowserTab(ObjectMapper mapper) { this(mapper, Storage.DEFAULT_DATA_MOD); }
+    public BridgeBrowserTab(ObjectMapper mapper, Path modsRootDir) { this.mapper = mapper; this.modsRootDir = modsRootDir; }
 
     @Override
-    public boolean isReady(Map<String, Object> cfg) {
-        return resolveTabAndDriver(cfg) != null;
+    public boolean isReady(Map<String, Object> cfg) { return resolveTabAndDriver(cfg) != null; }
+
+    public List<String> fetchHistory(Map<String, Object> cfg) {
+        MatchedTab target = resolveTabAndDriver(cfg);
+        if (target == null) return List.of();
+        try {
+            String json = evalCdp(target.wsUrl(), DomScripts.buildExtractHistoryJs(target.driver(), mapper));
+            JsonNode arr = mapper.readTree(json);
+            if (!arr.isArray()) return List.of();
+            List<String> list = new ArrayList<>();
+            for (JsonNode n : arr) list.add(mapper.writeValueAsString(n));
+            return list;
+        } catch (Exception e) {
+            return List.of();
+        }
     }
 
     @Override
     public Reply ask(Map<String, Object> cfg, Prompt prompt) {
         long startNs = System.nanoTime();
         MatchedTab target = resolveTabAndDriver(cfg);
-        if (target == null) {
-            return Reply.failure("TAB_NOT_FOUND", "Подходящая вкладка с активным драйвером не найдена", 0);
-        }
+        if (target == null) return Reply.failure("TAB_NOT_FOUND", "Подходящая вкладка с драйвером не найдена", 0);
 
         DriverRegistry.DriverSpec drv = target.driver();
         String wsUrl = target.wsUrl();
 
         try {
             if (prompt.resetChat() && !drv.newChatButtonSelector().isBlank()) {
-                String resetJs = """
-                        (() => {
-                          const btn = document.querySelector(%s);
-                          if (btn) { btn.click(); return 'RESET'; }
-                          return 'NO_BTN';
-                        })()
-                        """.formatted(mapper.writeValueAsString(drv.newChatButtonSelector()));
-                if ("RESET".equals(evalCdp(wsUrl, resetJs))) {
-                    Thread.sleep(1200);
-                }
+                String resetJs = "(() => { const b = document.querySelector(" + mapper.writeValueAsString(drv.newChatButtonSelector()) + "); if (b) { b.click(); return 'RESET'; } return 'NO'; })()";
+                if ("RESET".equals(evalCdp(wsUrl, resetJs))) Thread.sleep(1200);
             }
 
             String payloadText = prompt.buildMergedMessage();
-            String escapedText = mapper.writeValueAsString(payloadText);
-            String escapedInputSel = mapper.writeValueAsString(drv.inputSelector());
-            String escapedSendSel = mapper.writeValueAsString(drv.sendButtonSelector());
-
+            String escText = mapper.writeValueAsString(payloadText);
             String injectJs = """
                     (() => {
-                      const el = document.querySelector(%s);
+                      const inputs = Array.from(document.querySelectorAll(%s));
+                      const el = inputs[inputs.length - 1];
                       if (!el) return 'NO_INPUT';
                       el.focus();
-                      if (el.tagName === 'TEXTAREA') {
-                        const setter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value').set;
-                        setter.call(el, %s);
-                        el.dispatchEvent(new Event('input', { bubbles: true }));
+                      if (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT') {
+                        el.select();
+                        if (!document.execCommand('insertText', false, %s)) {
+                          Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value').set.call(el, %s);
+                          el.dispatchEvent(new Event('input', { bubbles: true }));
+                        }
                       } else {
-                        el.innerText = %s;
-                        el.dispatchEvent(new InputEvent('input', { bubbles: true, data: %s }));
+                        document.execCommand('selectAll', false, null);
+                        document.execCommand('insertText', false, %s);
                       }
                       setTimeout(() => {
-                        const sendSel = %s;
-                        const btn = sendSel ? document.querySelector(sendSel) : null;
-                        if (btn && !btn.disabled) btn.click();
-                        else el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, bubbles: true }));
-                      }, 180);
+                        const sel = %s;
+                        const btns = sel ? Array.from(document.querySelectorAll(sel)).filter(b => !b.disabled) : [];
+                        const btn = btns[btns.length - 1];
+                        if (btn) btn.click();
+                        else el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true }));
+                      }, 250);
                       return 'SENT';
                     })()
-                    """.formatted(escapedInputSel, escapedText, escapedText, escapedText, escapedSendSel);
+                    """.formatted(mapper.writeValueAsString(drv.inputSelector()), escText, escText, escText, mapper.writeValueAsString(drv.sendButtonSelector()));
 
-            String extractJs = buildExtractJs(drv);
+            String extractJs = DomScripts.buildExtractLastJs(drv, mapper);
             String baselineDom = evalCdp(wsUrl, extractJs);
 
-            String injectRes = evalCdp(wsUrl, injectJs);
-            if ("NO_INPUT".equals(injectRes)) {
-                long ms = (System.nanoTime() - startNs) / 1_000_000L;
-                return Reply.failure("DOM_MISSING", "Поле ввода не найдено по селектору драйвера [" + drv.tag() + "]", ms);
+            if ("NO_INPUT".equals(evalCdp(wsUrl, injectJs))) {
+                return Reply.failure("DOM_MISSING", "Поле ввода не найдено [" + drv.tag() + "]", (System.nanoTime() - startNs) / 1_000_000L);
             }
 
             String prevText = "";
@@ -1732,7 +1726,9 @@ public class BridgeBrowserTab implements Bridge {
             for (int i = 0; i < 90; i++) {
                 Thread.sleep(1000);
                 String currentRaw = evalCdp(wsUrl, extractJs);
-                String current = cleanWithDriverRules(currentRaw, baselineDom, payloadText, drv);
+                String current = (currentRaw == null || currentRaw.equals(baselineDom)) ? "" : currentRaw.trim();
+                int pPos = current.lastIndexOf(payloadText.trim());
+                if (pPos >= 0) current = current.substring(pPos + payloadText.trim().length()).trim();
 
                 if (!current.isBlank() && current.equals(prevText)) {
                     if (++stableTicks >= 2) {
@@ -1745,102 +1741,29 @@ public class BridgeBrowserTab implements Bridge {
                     stableTicks = 0;
                 }
             }
-
             long ms = (System.nanoTime() - startNs) / 1_000_000L;
-            return prevText.isBlank()
-                    ? Reply.failure("TIMEOUT", "Таймаут ожидания ответа от [" + drv.tag() + "]", ms)
-                    : Reply.success(prevText, ms);
+            return prevText.isBlank() ? Reply.failure("TIMEOUT", "Таймаут [" + drv.tag() + "]", ms) : Reply.success(prevText, ms);
         } catch (Exception e) {
-            long ms = (System.nanoTime() - startNs) / 1_000_000L;
-            return Reply.failure("CDP_ERROR", e.getMessage(), ms);
+            return Reply.failure("CDP_ERROR", e.getMessage(), (System.nanoTime() - startNs) / 1_000_000L);
         }
-    }
-
-    private String buildExtractJs(DriverRegistry.DriverSpec drv) throws Exception {
-        String containerSel = mapper.writeValueAsString(drv.replyContainerSelector());
-        return """
-                (() => {
-                  const sel = %s;
-                  let target = null;
-                  if (sel) {
-                    const list = document.querySelectorAll(sel);
-                    if (list.length) target = list[list.length - 1];
-                  }
-                  if (!target) target = document.body;
-
-                  const clone = target.cloneNode(true);
-                  clone.querySelectorAll('button, svg, [role="button"], style, script, nav, header, footer, textarea, [contenteditable="true"]').forEach(n => n.remove());
-
-                  const codeBlocks = [];
-                  clone.querySelectorAll('pre').forEach(pre => {
-                    const codeEl = pre.querySelector('code') || pre;
-                    const rawCode = (codeEl.innerText || '').trim();
-                    if (rawCode) codeBlocks.push('\\n```json\\n' + rawCode + '\\n```\\n');
-                    pre.remove();
-                  });
-
-                  clone.querySelectorAll('h1, h2, h3, h4').forEach(h => {
-                    const lvl = '#'.repeat(Number(h.tagName[1]) || 2);
-                    h.textContent = '\\n\\n' + lvl + ' ' + h.textContent.trim() + '\\n';
-                  });
-                  clone.querySelectorAll('li').forEach(li => {
-                    li.textContent = '\\n• ' + li.textContent.trim();
-                  });
-                  clone.querySelectorAll('p, blockquote, tr').forEach(p => {
-                    p.appendChild(document.createTextNode('\\n\\n'));
-                  });
-
-                  const cleanText = (clone.innerText || '').trim();
-                  return cleanText + (codeBlocks.length ? '\\n' + codeBlocks.join('\\n') : '');
-                })()
-                """.formatted(containerSel);
-    }
-
-    private String cleanWithDriverRules(String raw, String baseline, String sentPrompt, DriverRegistry.DriverSpec drv) {
-        if (raw == null || raw.isBlank()) return "";
-        if (baseline != null && raw.equals(baseline)) return "";
-
-        String text = raw;
-        int promptPos = text.lastIndexOf(sentPrompt.trim());
-        if (promptPos >= 0) {
-            text = text.substring(promptPos + sentPrompt.trim().length());
-        }
-
-        for (String prefix : drv.stripPrefixes()) {
-            int pIdx = text.indexOf(prefix);
-            if (pIdx >= 0 && pIdx < 120) {
-                int lineEnd = text.indexOf('\n', pIdx);
-                text = lineEnd >= 0 ? text.substring(lineEnd + 1) : "";
-            }
-        }
-        for (String suffix : drv.stripSuffixes()) {
-            int sIdx = text.indexOf(suffix);
-            if (sIdx >= 0) text = text.substring(0, sIdx);
-        }
-        return text.trim();
     }
 
     @SuppressWarnings("unchecked")
     private MatchedTab resolveTabAndDriver(Map<String, Object> cfg) {
         String endpoint = cfg.get("endpoint") != null ? cfg.get("endpoint").toString() : "";
         String targetTitle = cfg.get("model") != null ? cfg.get("model").toString() : "";
-        String targetUrl = cfg.get("targetUrlPattern") != null ? cfg.get("targetUrlPattern").toString() : "";
-        String baseTargetUrl = targetUrl.split("\\?")[0];
+        String baseUrl = (cfg.get("targetUrlPattern") != null ? cfg.get("targetUrlPattern").toString() : "").split("\\?")[0];
 
         Map<String, Object> disc = TabFinder.discover(endpoint, modsRootDir, mapper);
         List<Map<String, Object>> tabs = (List<Map<String, Object>>) disc.get("tabs");
-        if (tabs == null || tabs.isEmpty()) return null;
+        if (tabs == null) return null;
 
         for (Map<String, Object> t : tabs) {
             String url = String.valueOf(t.get("url"));
             String title = String.valueOf(t.get("title"));
-            boolean match = (!targetTitle.isBlank() && title.contains(targetTitle))
-                    || (!baseTargetUrl.isBlank() && url.startsWith(baseTargetUrl));
-            if (match) {
+            if ((!targetTitle.isBlank() && title.contains(targetTitle)) || (!baseUrl.isBlank() && url.startsWith(baseUrl))) {
                 DriverRegistry.DriverSpec drv = DriverRegistry.findForUrl(url, modsRootDir, mapper);
-                if (drv != null) {
-                    return new MatchedTab(String.valueOf(t.get("wsUrl")), url, drv);
-                }
+                if (drv != null) return new MatchedTab(String.valueOf(t.get("wsUrl")), url, drv);
             }
         }
         return null;
@@ -1848,44 +1771,186 @@ public class BridgeBrowserTab implements Bridge {
 
     private String evalCdp(String wsUrl, String jsExpression) throws Exception {
         int id = cmdSeq.getAndIncrement();
-        CompletableFuture<String> resultFuture = new CompletableFuture<>();
-        StringBuilder frameBuf = new StringBuilder();
-
-        WebSocket ws = httpClient.newWebSocketBuilder()
-                .connectTimeout(Duration.ofSeconds(4))
+        CompletableFuture<String> res = new CompletableFuture<>();
+        StringBuilder buf = new StringBuilder();
+        WebSocket ws = httpClient.newWebSocketBuilder().connectTimeout(Duration.ofSeconds(4))
                 .buildAsync(URI.create(wsUrl), new WebSocket.Listener() {
                     @Override
                     public CompletionStage<?> onText(WebSocket webSocket, CharSequence data, boolean last) {
-                        frameBuf.append(data);
+                        buf.append(data);
                         if (last) {
                             try {
-                                JsonNode root = mapper.readTree(frameBuf.toString());
-                                if (root.path("id").asInt() == id) {
-                                    resultFuture.complete(root.path("result").path("result").path("value").asString(""));
-                                }
-                            } catch (Exception e) {
-                                resultFuture.completeExceptionally(e);
-                            }
-                            frameBuf.setLength(0);
+                                JsonNode root = mapper.readTree(buf.toString());
+                                if (root.path("id").asInt() == id) res.complete(root.path("result").path("result").path("value").asString(""));
+                            } catch (Exception e) { res.completeExceptionally(e); }
+                            buf.setLength(0);
                         }
                         webSocket.request(1);
                         return null;
                     }
                 }).get(5, TimeUnit.SECONDS);
-
         try {
-            String cmd = mapper.writeValueAsString(Map.of(
-                    "id", id,
-                    "method", "Runtime.evaluate",
-                    "params", Map.of("expression", jsExpression, "returnByValue", true)
-            ));
-            ws.sendText(cmd, true).get(3, TimeUnit.SECONDS);
-            return resultFuture.get(8, TimeUnit.SECONDS);
+            ws.sendText(mapper.writeValueAsString(Map.of("id", id, "method", "Runtime.evaluate", "params", Map.of("expression", jsExpression, "returnByValue", true))), true).get(3, TimeUnit.SECONDS);
+            return res.get(8, TimeUnit.SECONDS);
         } finally {
             ws.sendClose(WebSocket.NORMAL_CLOSURE, "done");
         }
     }
 }
+
+```
+
+---
+## File: `src/main/java/org/maven/network/agents/bridges/browser/DomScripts.java`
+```java
+package org.maven.network.agents.bridges.browser;
+
+import tools.jackson.databind.ObjectMapper;
+
+/**
+ * Структурированный сериализатор DOM -> { text, blocks } без строковых костылей
+ */
+final class DomScripts {
+    private DomScripts() {}
+
+    static String buildSerializerFn(DriverRegistry.DriverSpec drv, ObjectMapper mapper) throws Exception {
+        String excludeJson = mapper.writeValueAsString(drv.excludeSelectors());
+        String userSelJson = mapper.writeValueAsString(drv.userContainerSelector());
+        return """
+                const extractEmbeddedQuery = (node) => {
+                  const h = node.querySelector('[data-ignore-copy]');
+                  if (!h) return '';
+                  const raw = (h.textContent || '').trim();
+                  const firstQ = raw.indexOf('"');
+                  const lastQ = raw.lastIndexOf('"');
+                  return (firstQ >= 0 && lastQ > firstQ) ? raw.slice(firstQ + 1, lastQ).trim() : '';
+                };
+
+                const serializeNode = (node, stripUserBlocks = false) => {
+                  const liveEls = Array.from(node.querySelectorAll('*'));
+                  const hiddenFlags = liveEls.map(el => {
+                    if (el.tagName === 'BR' || el.tagName === 'WBR') return false;
+                    const st = window.getComputedStyle(el);
+                    return st.display === 'none' || st.visibility === 'hidden' || el.getAttribute('aria-hidden') === 'true';
+                  });
+
+                  const clone = node.cloneNode(true);
+                  const cloneEls = Array.from(clone.querySelectorAll('*'));
+                  for (let i = cloneEls.length - 1; i >= 0; i--) {
+                    if (hiddenFlags[i]) cloneEls[i].remove();
+                  }
+
+                  const trash = [
+                    '[data-ignore-copy]', 'button', 'svg', '[role="button"]', '[role="status"]',
+                    '[role="alert"]', '[role="dialog"]', '[aria-live]', 'style', 'script',
+                    'nav', 'header', 'footer', 'form', 'textarea', '[contenteditable="true"]',
+                    'img', 'video', '[hidden]', ...%s
+                  ];
+                  if (stripUserBlocks && %s) trash.push(%s);
+                  trash.forEach(q => {
+                    if (!q) return;
+                    try { clone.querySelectorAll(q).forEach(n => n.remove()); } catch (_) {}
+                  });
+
+                  const blocks = [];
+                  let lastLang = '';
+                  const walk = (el, depth = 0) => {
+                    if (el.nodeType === 3) return el.textContent.replace(/\\s+/g, ' ');
+                    if (el.nodeType !== 1) return '';
+                    const tag = el.tagName;
+
+                    if (tag === 'PRE') {
+                      const codeEl = el.querySelector('code') || el;
+                      const raw = (codeEl.innerText || codeEl.textContent || '')
+                        .replace(/\\r\\n/g, '\\n').replace(/\\n{2,}/g, '\\n').replace(/^\\n+|\\n+$/g, '');
+                      const lang = lastLang || (codeEl.className.match(/language-([a-zA-Z0-9#+-]+)/) || [])[1] || '';
+                      lastLang = '';
+                      if (!raw) return '';
+                      const idx = blocks.length;
+                      blocks.push({ lang, code: raw });
+                      return '\\n\\u001F' + idx + '\\u001F\\n';
+                    }
+
+                    const kids = () => Array.from(el.childNodes).map(c => walk(c, depth)).join('');
+
+                    if (tag === 'BR') return '\\n';
+                    if (tag === 'HR') return '\\n---\\n';
+                    if (tag === 'STRONG' || tag === 'B') { const t = kids().trim(); return t ? ' **' + t + '** ' : ''; }
+                    if (tag === 'EM' || tag === 'I') { const t = kids().trim(); return t ? ' *' + t + '* ' : ''; }
+                    if (tag === 'CODE') { const t = kids().trim(); return t ? ' `' + t + '` ' : ''; }
+                    if (/^H[1-4]$/.test(tag)) {
+                      const t = kids().trim();
+                      return t ? '\\n\\n' + '#'.repeat(Number(tag[1])) + ' ' + t + '\\n\\n' : '';
+                    }
+                    if (tag === 'BLOCKQUOTE') {
+                      const t = kids().trim();
+                      return t ? '\\n' + t.split('\\n').map(l => '> ' + l.trim()).join('\\n') + '\\n' : '';
+                    }
+                    if (tag === 'UL' || tag === 'OL') {
+                      return '\\n' + Array.from(el.children).map(c => walk(c, depth + 1)).join('') + '\\n';
+                    }
+                    if (tag === 'LI') {
+                      const t = kids().trim();
+                      return t ? '  '.repeat(Math.max(0, depth - 1)) + '• ' + t + '\\n' : '';
+                    }
+                    if (tag === 'TR') {
+                      const cells = Array.from(el.children).map(td => walk(td, depth).trim()).filter(Boolean);
+                      return cells.length ? '| ' + cells.join(' | ') + ' |\\n' : '';
+                    }
+                    if (tag === 'P') { const t = kids().trim(); return t ? '\\n\\n' + t + '\\n\\n' : ''; }
+                    if (tag === 'DIV' || tag === 'SECTION' || tag === 'ARTICLE') {
+                      const rawTxt = (el.textContent || '').trim();
+                      const nextEl = el.nextElementSibling;
+                      const nextIsPre = nextEl && (nextEl.tagName === 'PRE' || nextEl.querySelector('pre'));
+                      if (nextIsPre && /^[a-zA-Z0-9#+-]{1,15}$/.test(rawTxt)) { lastLang = rawTxt.toLowerCase(); return ''; }
+                      const t = kids();
+                      return t.trim() ? t + '\\n' : '';
+                    }
+                    return kids();
+                  };
+
+                  const text = walk(clone).replace(/[ \\t]+\\n/g, '\\n').replace(/\\n{3,}/g, '\\n\\n').trim();
+                  return { text, blocks };
+                };
+                """.formatted(excludeJson, userSelJson, userSelJson);
+    }
+
+    static String buildExtractLastJs(DriverRegistry.DriverSpec drv, ObjectMapper mapper) throws Exception {
+        String sel = mapper.writeValueAsString(drv.replyContainerSelector());
+        return "(() => { const sel = " + sel + "; if (!sel) return ''; const list = document.querySelectorAll(sel); if (!list.length) return ''; "
+                + buildSerializerFn(drv, mapper) + " return JSON.stringify(serializeNode(list[list.length - 1], true)); })()";
+    }
+
+    static String buildExtractHistoryJs(DriverRegistry.DriverSpec drv, ObjectMapper mapper) throws Exception {
+        String userSel = mapper.writeValueAsString(drv.userContainerSelector());
+        String aiSel = mapper.writeValueAsString(drv.replyContainerSelector());
+        return """
+                (() => {
+                  const uSel = %s, aSel = %s;
+                  if (!aSel) return '[]';
+                  %s
+                  const items = [];
+                  if (uSel) document.querySelectorAll(uSel).forEach(el => items.push({ role: 'player', el }));
+                  document.querySelectorAll(aSel).forEach(el => items.push({ role: 'narrator', el }));
+                  items.sort((a, b) => (a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING) ? -1 : 1);
+                  const out = [];
+                  for (const it of items) {
+                    if (it.role === 'narrator') {
+                      const embQ = extractEmbeddedQuery(it.el);
+                      if (embQ) out.push({ role: 'player', text: embQ, blocks: [] });
+                      const res = serializeNode(it.el, true);
+                      if (res.text || res.blocks.length) out.push({ role: 'narrator', text: res.text, blocks: res.blocks });
+                    } else {
+                      const res = serializeNode(it.el, false);
+                      if (res.text) out.push({ role: 'player', text: res.text, blocks: [] });
+                    }
+                  }
+                  return JSON.stringify(out);
+                })()
+                """.formatted(userSel, aiSel, buildSerializerFn(drv, mapper));
+    }
+}
+
 ```
 
 ---
@@ -1901,27 +1966,18 @@ import tools.jackson.databind.ObjectMapper;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 /**
- * Изолированный реестр декларативных драйверов веб-сервисов ИИ (configs/drivers/agents/*.json)
+ * Реестр декларативных DOM-драйверов веб-сервисов ИИ (configs/drivers/agents/*.json)
  */
 public final class DriverRegistry {
 
     public record DriverSpec(
-            String id,
-            String tag,
-            String name,
-            List<String> urlPatterns,
-            String inputSelector,
-            String sendButtonSelector,
-            String replyContainerSelector,
-            String newChatButtonSelector,
-            List<String> stripPrefixes,
-            List<String> stripSuffixes
+            String id, String tag, String name, List<String> urlPatterns,
+            String inputSelector, String sendButtonSelector,
+            String userContainerSelector, String replyContainerSelector,
+            String newChatButtonSelector, List<String> excludeSelectors
     ) {
         public boolean matchesUrl(String url) {
             if (url == null || url.isBlank()) return false;
@@ -1935,18 +1991,12 @@ public final class DriverRegistry {
     public static List<DriverSpec> loadAll(Path modsRootDir, ObjectMapper mapper) {
         Map<String, DriverSpec> drivers = new LinkedHashMap<>();
         scanDir(Storage.DEFAULT_DRIVERS_DIR, mapper, drivers);
-
         if (modsRootDir != null && Files.isDirectory(modsRootDir)) {
             try (var stream = Files.list(modsRootDir)) {
-                stream.filter(Files::isDirectory)
-                        .sorted()
-                        .limit(EntityId.MAX_MOD_INDEX)
+                stream.filter(Files::isDirectory).sorted().limit(EntityId.MAX_MOD_INDEX)
                         .forEach(modDir -> scanDir(modDir.resolve("drivers/agents"), mapper, drivers));
             } catch (Exception ignored) {}
         }
-
-        WriterConsole.printLog("[DriverRegistry] Загружены драйверы из " + Storage.DEFAULT_DRIVERS_DIR.toAbsolutePath() + ": " + drivers.keySet());
-
         return List.copyOf(drivers.values());
     }
 
@@ -1960,16 +2010,14 @@ public final class DriverRegistry {
     private static void scanDir(Path dir, ObjectMapper mapper, Map<String, DriverSpec> out) {
         if (dir == null || !Files.isDirectory(dir)) return;
         try (var files = Files.list(dir)) {
-            files.filter(p -> Files.isRegularFile(p) && p.toString().endsWith(".json"))
-                    .sorted()
-                    .forEach(file -> {
-                        try {
-                            DriverSpec spec = parseDriver(file, mapper);
-                            if (spec != null) out.put(spec.id(), spec);
-                        } catch (Exception e) {
-                            WriterConsole.printWarn("[DriverRegistry] Повреждён драйвер " + file.getFileName() + ": " + e.getMessage());
-                        }
-                    });
+            files.filter(p -> Files.isRegularFile(p) && p.toString().endsWith(".json")).sorted().forEach(file -> {
+                try {
+                    DriverSpec spec = parseDriver(file, mapper);
+                    if (spec != null) out.put(spec.id(), spec);
+                } catch (Exception e) {
+                    WriterConsole.printWarn("[DriverRegistry] Повреждён драйвер " + file.getFileName() + ": " + e.getMessage());
+                }
+            });
         } catch (Exception ignored) {}
     }
 
@@ -1978,21 +2026,18 @@ public final class DriverRegistry {
         String id = root.path("id").asString("").trim();
         if (id.isBlank()) return null;
 
-        String tag = root.path("tag").asString(id.toUpperCase()).trim();
-        String name = root.path("name").asString(id).trim();
         JsonNode sel = root.path("selectors");
-
         return new DriverSpec(
                 id,
-                tag,
-                name,
+                root.path("tag").asString(id.toUpperCase()).trim(),
+                root.path("name").asString(id).trim(),
                 readStringList(root.path("urlPatterns")),
                 sel.path("input").asString("div[contenteditable='true'], textarea"),
                 sel.path("sendButton").asString("button[aria-label*='Send'], button[aria-label*='Отправить']"),
+                sel.path("userContainer").asString(""),
                 sel.path("replyContainer").asString(""),
                 sel.path("newChatButton").asString(""),
-                readStringList(root.path("stripPrefixes")),
-                readStringList(root.path("stripSuffixes"))
+                readStringList(sel.path("exclude"))
         );
     }
 
@@ -2586,6 +2631,7 @@ public class CooldownTimer {
 ```java
 package org.maven.network.agents.flow;
 
+import org.maven.config.AgentsService;
 import org.maven.config.ConfigManager;
 import org.maven.core.state.EntityId;
 import org.maven.core.state.World;
@@ -2599,40 +2645,83 @@ import org.maven.network.client.format.Packet;
 import org.maven.network.client.format.Session;
 import org.maven.network.client.gateway.socket.SocketGateway;
 import org.maven.util.design.writer.WriterConsole;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.nio.file.Path;
+import java.util.*;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Координатор игровых ходов: маршрутизация пакетов по слоям EntityId и запуск оркестра
+ * Координатор игровых ходов и синхронизации истории диалога из вкладки Рассказчика
  */
 public class TurnCoordinator {
     private final TurnPipeline pipeline;
     private final SocketGateway gateway;
     private final World world;
     private final ObjectMapper mapper;
+    private final Path agentsPath;
+    private final BridgeBrowserTab browserBridge;
     private final List<String> recentHistory = new CopyOnWriteArrayList<>();
 
     public TurnCoordinator(ConfigManager configManager, SocketGateway gateway, World world, ObjectMapper mapper) {
         this.gateway = gateway;
         this.world = world;
         this.mapper = mapper;
+        this.agentsPath = configManager.getSettings().storage().dirAgents();
+        this.browserBridge = new BridgeBrowserTab(mapper, configManager.getSettings().storage().dirDataMod());
 
-        var agentsPath = configManager.getSettings().storage().dirAgents();
         Map<String, Bridge> bridges = Map.of(
                 "API", new BridgeHttpApi(mapper),
                 "LOCAL_APP", new BridgeLocalNet(mapper),
-                "BROWSER_TAB", new BridgeBrowserTab(mapper),
-                "HIDDEN_TAB", new BridgeBrowserTab(mapper)
+                "BROWSER_TAB", browserBridge,
+                "HIDDEN_TAB", browserBridge
         );
 
         AgentRouter router = new AgentRouter(agentsPath, mapper, bridges);
         this.pipeline = new TurnPipeline(router, agentsPath, mapper);
+    }
+
+    public void onClientConnected(Session session) {
+        Thread.ofVirtual().start(() -> sendHistorySnapshot(session));
+    }
+
+    @SuppressWarnings("unchecked")
+    public void sendHistorySnapshot(Session session) {
+        try {
+            Map<String, Object> allCfg = AgentsService.getConfigSnapshot(agentsPath, mapper);
+            if (!(allCfg.get("narrator") instanceof Map<?, ?> narMap)) return;
+            Map<String, Object> primary = (Map<String, Object>) narMap.get("primary");
+            if (primary == null || !"BROWSER_TAB".equals(primary.get("protocol"))) return;
+
+            List<String> rawItems = browserBridge.fetchHistory(primary);
+            if (rawItems.isEmpty()) return;
+
+            List<Map<String, Object>> cleanedList = new ArrayList<>();
+            for (String itemJson : rawItems) {
+                JsonNode node = mapper.readTree(itemJson);
+                String role = node.path("role").asString("narrator");
+                if ("player".equals(role)) {
+                    String cleanUser = node.path("text").asString("").replaceFirst("(?s).*?\\[PLAYER ACTION\\]\\s*", "").trim();
+                    if (!cleanUser.isBlank()) {
+                        cleanedList.add(Map.of("cls", "player", "text", cleanUser, "codeBlocks", List.of(), "tags", List.of()));
+                    }
+                } else {
+                    var cleaned = ReplyCleaner.cleanAndExtract(itemJson, mapper);
+                    if (!cleaned.narrative().isBlank() || !cleaned.codeBlocks().isEmpty() || !cleaned.tags().isEmpty()) {
+                        cleanedList.add(Map.of("cls", "narrator", "text", cleaned.narrative(), "codeBlocks", cleaned.codeBlocks(), "tags", cleaned.tags()));
+                    }
+                }
+            }
+            if (!cleanedList.isEmpty()) {
+                gateway.sendPacket(session, Packet.FromServer.message(
+                        world.currentTurn(), EntityId.WORLD_MAIN, Packet.FromServer.Event.SNAPSHOT, cleanedList, new AtomicBoolean(gateway.getBusy())
+                ));
+            }
+        } catch (Exception e) {
+            WriterConsole.printLog("[HistorySync] Не удалось загрузить историю вкладки: " + e.getMessage());
+        }
     }
 
     public void handlePacket(Session session, Packet.FromClient packet) {
@@ -2641,7 +2730,9 @@ public class TurnCoordinator {
         EntityId.Domain domain = EntityId.domainOf(targetId);
         String payload = packet.payload() != null ? String.valueOf(packet.payload()).trim() : "";
 
-        if (event == Packet.FromClient.Event.PLAYER_TURN && !payload.isBlank()) {
+        if (event == Packet.FromClient.Event.SYNC_REQUEST) {
+            onClientConnected(session);
+        } else if (event == Packet.FromClient.Event.PLAYER_TURN && !payload.isBlank()) {
             if (domain != EntityId.Domain.ACTOR) {
                 gateway.sendPacket(session, Packet.FromServer.error(
                         world.currentTurn(), EntityId.SYSTEM_CORE, "Ход игрока требует ID из домена ACTOR", new AtomicBoolean(false)));
@@ -2657,7 +2748,6 @@ public class TurnCoordinator {
 
     private void processPlayerTurn(long sourceId, String actionText) {
         if (pipeline.isBusy()) return;
-
         long turn = world.currentTurn();
         gateway.setBusy(true);
         gateway.broadcast(Packet.FromServer.status(turn, EntityId.WORLD_MAIN, new AtomicBoolean(true)));
@@ -2665,36 +2755,23 @@ public class TurnCoordinator {
         try {
             Map<String, Reply> replies = pipeline.runTurn(actionText, List.copyOf(recentHistory));
             Reply narrator = replies.get("narrator");
-
             if (narrator != null && narrator.ok()) {
                 var cleanedNarrator = ReplyCleaner.cleanAndExtract(narrator.text(), mapper);
                 List<Map<String, String>> allTags = new ArrayList<>(cleanedNarrator.tags());
-
                 extractNotes(replies).forEach((role, noteText) -> {
                     var cleanedNote = ReplyCleaner.cleanAndExtract(noteText, mapper);
                     allTags.addAll(cleanedNote.tags());
-                    if (!cleanedNote.narrative().isBlank()) {
-                        allTags.add(Map.of("label", role, "detail", cleanedNote.narrative()));
-                    }
+                    if (!cleanedNote.narrative().isBlank()) allTags.add(Map.of("label", role, "detail", cleanedNote.narrative()));
                 });
-
                 recentHistory.add("Player: " + actionText);
                 recentHistory.add("Narrator: " + cleanedNarrator.narrative());
-                while (recentHistory.size() > 16) {
-                    recentHistory.removeFirst();
-                }
+                while (recentHistory.size() > 16) recentHistory.removeFirst();
 
                 long nextTurn = world.nextTurn();
-                Map<String, Object> resultPayload = Map.of(
-                        "turn", nextTurn,
-                        "actorId", sourceId,
-                        "playerAction", actionText,
-                        "narrator", cleanedNarrator.narrative(),
-                        "tags", allTags
-                );
-                gateway.broadcast(Packet.FromServer.message(
-                        nextTurn, EntityId.WORLD_MAIN, Packet.FromServer.Event.STATE_UPDATE, resultPayload, new AtomicBoolean(false)
-                ));
+                gateway.broadcast(Packet.FromServer.message(nextTurn, EntityId.WORLD_MAIN, Packet.FromServer.Event.STATE_UPDATE,
+                        Map.of("turn", nextTurn, "actorId", sourceId, "playerAction", actionText,
+                                "narrator", cleanedNarrator.narrative(), "codeBlocks", cleanedNarrator.codeBlocks(), "tags", allTags),
+                        new AtomicBoolean(false)));
             } else {
                 String err = narrator != null ? narrator.errorCode() + ": " + narrator.errorMessage() : "UNKNOWN_AI_ERROR";
                 gateway.broadcast(Packet.FromServer.error(turn, EntityId.WORLD_MAIN, err, new AtomicBoolean(false)));
@@ -2710,16 +2787,12 @@ public class TurnCoordinator {
     private Map<String, String> extractNotes(Map<String, Reply> replies) {
         Map<String, String> map = new LinkedHashMap<>();
         replies.forEach((role, reply) -> {
-            if (!"narrator".equals(role) && reply.ok() && !reply.text().isBlank()) {
-                map.put(role, reply.text());
-            }
+            if (!"narrator".equals(role) && reply.ok() && !reply.text().isBlank()) map.put(role, reply.text());
         });
         return map;
     }
 
-    public void shutdown() {
-        pipeline.shutdown();
-    }
+    public void shutdown() { pipeline.shutdown(); }
 }
 
 ```
@@ -2913,159 +2986,128 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
- * Очищает сырой текст веб-страницы от служебного мусора браузера и извлекает JSON-теги (с учётом 1 уровня вложенности)
+ * Извлекает структурированные JSON-команды в теги, сохраняя обычные блоки кода отдельно от текста
  */
 public final class ReplyCleaner {
-    private static final List<String> LABEL_KEYS = List.of("title", "name", "id", "key", "type");
-
     private ReplyCleaner() {}
 
-    public record Cleaned(String narrative, List<Map<String, String>> tags) {}
+    public record CodeBlock(String lang, String code) {}
+    public record Cleaned(String narrative, List<CodeBlock> codeBlocks, List<Map<String, String>> tags) {}
 
-    public static Cleaned cleanAndExtract(String rawText, ObjectMapper mapper) {
-        if (rawText == null || rawText.isBlank()) {
-            return new Cleaned("", List.of());
+    public static Cleaned cleanAndExtract(String rawInput, ObjectMapper mapper) {
+        if (rawInput == null || rawInput.isBlank()) return new Cleaned("", List.of(), List.of());
+
+        String text = rawInput;
+        List<CodeBlock> rawBlocks = new ArrayList<>();
+
+        if (rawInput.startsWith("{") && rawInput.contains("\"blocks\"")) {
+            try {
+                JsonNode root = mapper.readTree(rawInput);
+                if (root.has("text") && root.has("blocks")) {
+                    text = root.path("text").asString("");
+                    for (JsonNode b : root.path("blocks")) {
+                        rawBlocks.add(new CodeBlock(b.path("lang").asString(""), b.path("code").asString("")));
+                    }
+                }
+            } catch (Exception ignored) {}
         }
 
-        String text = rawText.replace("\r\n", "\n");
-
-        // 1. Убираем служебную шапку Google AI Mode
-        text = text.replaceFirst("^Ответ в режиме ИИ,\\s*исходный запрос:\\s*\"[^\"]*\"\\s*", "");
-        text = text.replaceFirst("^AI Overview,\\s*original query:\\s*\"[^\"]*\"\\s*", "");
-
-        // 2. Убираем служебный подвал страницы
-        for (String marker : List.of(
-                "\nПоказать ещё",
-                "\nПерейти к предыдущему запросу",
-                "\nЗадайте вопрос",
-                "\nAsk anything",
-                "\nСоздать общедоступную ссылку"
-        )) {
-            int idx = text.indexOf(marker);
-            if (idx >= 0) text = text.substring(0, idx);
-        }
-
-        // 3. Извлекаем все JSON-объекты {...} и превращаем их в теги
         List<Map<String, String>> tags = new ArrayList<>();
-        String withoutJson = stripAndCollectJsonObjects(text, mapper, tags);
+        List<CodeBlock> keptBlocks = new ArrayList<>();
 
-        // 4. Убираем остатки кодовых обёрток и сжимаем лишние пустые строки
-        String cleanNarrative = withoutJson
+        // 1. Разделяем блоки из DOM: валидный JSON уходит в теги, обычный код остаётся для отрисовки в рамке
+        for (int i = 0; i < rawBlocks.size(); i++) {
+            CodeBlock cb = rawBlocks.get(i);
+            String trimmedCode = cb.code().trim();
+            String token = "\u001F" + i + "\u001F";
+            if (isJsonPayload(trimmedCode, mapper)) {
+                tags.add(buildTag(trimmedCode, mapper));
+                text = text.replace(token, "");
+            } else {
+                int newIdx = keptBlocks.size();
+                keptBlocks.add(cb);
+                text = text.replace(token, "\u001F" + newIdx + "\u001F");
+            }
+        }
+
+        // 2. Извлекаем инлайн-JSON объекты (если модель вернула их прямо в тексте без <pre>)
+        StringBuilder narrativeBuf = new StringBuilder();
+        int len = text.length();
+        int i = 0;
+        while (i < len) {
+            char c = text.charAt(i);
+            if (c == '{') {
+                int end = findBalancedEnd(text, i);
+                if (end > i) {
+                    String candidate = text.substring(i, end + 1);
+                    if (isJsonPayload(candidate, mapper)) {
+                        tags.add(buildTag(candidate, mapper));
+                        i = end + 1;
+                        continue;
+                    }
+                }
+            }
+            narrativeBuf.append(c);
+            i++;
+        }
+
+        String cleanNarrative = narrativeBuf.toString()
                 .replaceAll("(?im)^```(?:json)?\\s*$", "")
                 .replaceAll("(?im)^json\\s*$", "")
                 .replaceAll("(?im)^(?:Копировать код|Copy code)\\s*$", "")
+                .replaceFirst("^\\s*[^\\p{L}\\p{N}<#*>\\u001F]{1,2}\\s*\\n+", "")
                 .replaceAll("[ \\t]+\\n", "\n")
                 .replaceAll("\\n{3,}", "\n\n")
                 .trim();
 
-        return new Cleaned(cleanNarrative, tags);
+        return new Cleaned(cleanNarrative, keptBlocks, tags);
     }
 
-    private static String stripAndCollectJsonObjects(String src, ObjectMapper mapper, List<Map<String, String>> tags) {
-        StringBuilder out = new StringBuilder();
-        int i = 0;
-        while (i < src.length()) {
-            int start = src.indexOf('{', i);
-            if (start < 0) {
-                out.append(src, i, src.length());
-                break;
-            }
-            int end = findMatchingBrace(src, start);
-            if (end > start) {
-                String candidate = src.substring(start, end + 1);
-                if (tryExtractJson(candidate, mapper, tags)) {
-                    out.append(src, i, start);
-                    i = end + 1;
-                    continue;
-                }
-            }
-            out.append(src, i, start + 1);
-            i = start + 1;
+    private static boolean isJsonPayload(String s, ObjectMapper mapper) {
+        if (!((s.startsWith("{") && s.endsWith("}")) || (s.startsWith("[") && s.endsWith("]")))) return false;
+        try {
+            JsonNode node = mapper.readTree(s);
+            return (node.isObject() && !node.isEmpty()) || (node.isArray() && !node.isEmpty());
+        } catch (Exception e) {
+            return false;
         }
-        return out.toString();
     }
 
-    private static int findMatchingBrace(String s, int openPos) {
+    private static int findBalancedEnd(String s, int start) {
         int depth = 0;
-        boolean inString = false;
-        boolean escaped = false;
-        for (int i = openPos; i < s.length(); i++) {
-            char c = s.charAt(i);
-            if (escaped) { escaped = false; continue; }
-            if (c == '\\' && inString) { escaped = true; continue; }
-            if (c == '"') { inString = !inString; continue; }
-            if (!inString) {
-                if (c == '{') depth++;
-                else if (c == '}') {
+        boolean inStr = false;
+        boolean esc = false;
+        for (int idx = start; idx < s.length(); idx++) {
+            char ch = s.charAt(idx);
+            if (esc) { esc = false; continue; }
+            if (ch == '\\') { esc = true; continue; }
+            if (ch == '"') { inStr = !inStr; continue; }
+            if (!inStr) {
+                if (ch == '{') depth++;
+                else if (ch == '}') {
                     depth--;
-                    if (depth == 0) return i;
+                    if (depth == 0) return idx;
                 }
             }
         }
         return -1;
     }
 
-    private static boolean tryExtractJson(String jsonStr, ObjectMapper mapper, List<Map<String, String>> out) {
+    private static Map<String, String> buildTag(String rawJson, ObjectMapper mapper) {
         try {
-            JsonNode node = mapper.readTree(jsonStr);
-            if (!node.isObject() || node.isEmpty()) return false;
-
-            node.properties().forEach(entry -> {
-                String key = entry.getKey();
-                JsonNode valNode = entry.getValue();
-
-                if (valNode.isArray() && !valNode.isEmpty()) {
-                    expandArrayOneLevel(key, valNode, out);
-                } else {
-                    String val = valNode.isValueNode() ? valNode.asString("") : valNode.toPrettyString();
-                    out.add(makeTag(key, val));
-                }
-            });
-            return true;
+            JsonNode node = mapper.readTree(rawJson);
+            String label = node.path("type").asString("");
+            if (label.isBlank() && node.isObject() && !node.isEmpty()) label = node.propertyNames().iterator().next();
+            if (label.isBlank()) label = "JSON";
+            String pretty = mapper.writerWithDefaultPrettyPrinter().writeValueAsString(node);
+            return Map.of("label", label.toUpperCase(), "detail", pretty);
         } catch (Exception e) {
-            return false;
+            return Map.of("label", "JSON", "detail", rawJson);
         }
-    }
-
-    private static void expandArrayOneLevel(String parentKey, JsonNode arrNode, List<Map<String, String>> out) {
-        boolean hasNamedObjects = true;
-        for (JsonNode item : arrNode) {
-            if (!item.isObject() || extractSemanticLabel(item).isBlank()) {
-                hasNamedObjects = false;
-                break;
-            }
-        }
-
-        if (hasNamedObjects) {
-            for (JsonNode item : arrNode) {
-                String subLabel = extractSemanticLabel(item);
-                out.add(makeTag(parentKey + ": " + subLabel, item.toPrettyString()));
-            }
-        } else {
-            out.add(makeTag(parentKey + " (" + arrNode.size() + ")", arrNode.toPrettyString()));
-        }
-    }
-
-    private static String extractSemanticLabel(JsonNode obj) {
-        for (String candidateKey : LABEL_KEYS) {
-            JsonNode v = obj.get(candidateKey);
-            if (v != null && v.isValueNode() && !v.asString("").isBlank()) {
-                return v.asString("").trim();
-            }
-        }
-        return "";
-    }
-
-    private static Map<String, String> makeTag(String label, String detail) {
-        Map<String, String> tag = new LinkedHashMap<>();
-        tag.put("label", label);
-        tag.put("detail", detail);
-        return tag;
     }
 }
 
@@ -4336,6 +4378,7 @@ import tools.jackson.databind.exc.ValueInstantiationException;
 
 import java.security.GeneralSecurityException;
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 
 /**
  * Шлюз WebSocket-соединений: приём трафика, валидация, расшифровка и передача пакетов в ядро
@@ -4347,6 +4390,7 @@ public class SocketGateway {
     private final World worldState;
 
     private volatile BiConsumer<Session, Packet.FromClient> packetListener;
+    private volatile Consumer<Session> connectListener;
     private volatile Network config;
 
     public SocketGateway(Network config, ObjectMapper mapper, ConnectionGuard guard, World worldState) {
@@ -4364,6 +4408,10 @@ public class SocketGateway {
         this.packetListener = packetListener;
     }
 
+    public void setConnectListener(Consumer<Session> connectListener) {
+        this.connectListener = connectListener;
+    }
+
     public void onConnect(WsConnectContext ctx) {
         String rawToken = guard.resolveToken(ctx.queryParam("token"));
         if (rawToken == null) {
@@ -4376,6 +4424,9 @@ public class SocketGateway {
         Session session = new Session(rawToken, config, ctx);
         registry.register(ctx.sessionId(), session);
         registry.sendPacket(session, Packet.FromServer.status(worldState.currentTurn(), EntityId.SYSTEM_CORE, registry.busyFlag()));
+
+        Consumer<Session> onConnectCb = this.connectListener;
+        if (onConnectCb != null) onConnectCb.accept(session);
     }
 
     public void onMessage(WsMessageContext ctx) {
@@ -4423,13 +4474,8 @@ public class SocketGateway {
         }
     }
 
-    public void onClose(WsCloseContext ctx) {
-        registry.remove(ctx.sessionId());
-    }
-
-    public void onError(WsErrorContext ctx) {
-        registry.remove(ctx.sessionId());
-    }
+    public void onClose(WsCloseContext ctx) { registry.remove(ctx.sessionId()); }
+    public void onError(WsErrorContext ctx) { registry.remove(ctx.sessionId()); }
 
     private void sendError(Session session, String reason) {
         registry.sendPacket(session, Packet.FromServer.error(worldState.currentTurn(), EntityId.SYSTEM_CORE, reason, registry.busyFlag()));
