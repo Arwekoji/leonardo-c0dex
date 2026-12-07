@@ -31,6 +31,7 @@ data/client/app/mobile/mobile.css
 data/client/app/mobile/mobile.js
 data/client/pages/central/campaigns/campaigns.html
 data/client/pages/central/chat/chat-history.js
+data/client/pages/central/chat/chat-status.js
 data/client/pages/central/chat/chat.css
 data/client/pages/central/chat/chat.html
 data/client/pages/central/codex/codex.html
@@ -639,7 +640,9 @@ const FileBridge = (() => {
                         serverIp: (parsed.serverIp || defaults.serverIp).trim(),
                         serverPort: String(parsed.serverPort || defaults.serverPort).trim(),
                         encryption: typeof parsed.encryption === 'boolean' ? parsed.encryption : true,
-                        maxChatDomMessages: Number(parsed.maxChatDomMessages) || 20,
+                        maxChatDomMessages: Math.max(10, Number(parsed.maxChatDomMessages) || 20),
+                        fontScalePercent: Number(parsed.fontScalePercent) || 100,
+                        enableFullscreen: typeof parsed.enableFullscreen === 'boolean' ? parsed.enableFullscreen : true,
                         browserLaunchAttempts: Number(parsed.browserLaunchAttempts) || 6,
                         browserLaunchIntervalMs: Number(parsed.browserLaunchIntervalMs) || 1200,
                         devMode: Boolean(parsed.devMode)
@@ -942,8 +945,7 @@ IP (Локальный / Внешний): ${localVal} / ${extVal}
 ## File: `data/client/_shared/core/systems/theme-loader.js`
 ```js
 /**
- * Общий загрузчик и менеджер визуальных тем (Desktop и Mobile).
- * Работает со структурой data/client/_shared/themes/<id>/palette.css.
+ * Общий загрузчик и менеджер визуальных тем и масштаба шрифтов (Desktop и Mobile).
  */
 const ThemeLoader = (() => {
     const FALLBACK_THEMES = [
@@ -962,9 +964,8 @@ const ThemeLoader = (() => {
                 }
             }
         } catch (err) {
-            console.warn('[ThemeLoader] Не удалось загрузить /api/themes, используются базовые темы:', err);
+            console.warn('[ThemeLoader] Не удалось загрузить /api/themes:', err);
         }
-
         if (typeof DataStore !== 'undefined') DataStore.setThemes(FALLBACK_THEMES);
         return FALLBACK_THEMES;
     }
@@ -972,27 +973,25 @@ const ThemeLoader = (() => {
     function applyThemeToDom(themeId) {
         if (!themeId) return;
         const link = document.getElementById('themeStylesheet');
-        if (link) {
-            link.setAttribute('href', `/_shared/themes/${themeId}/palette.css`);
-        }
+        if (link) link.setAttribute('href', `/_shared/themes/${themeId}/palette.css`);
 
         const isDojo = themeId === 'dojo-joke';
         document.documentElement.setAttribute('data-theme', isDojo ? 'tmnt-dojo' : themeId);
 
         const titleEl = document.getElementById('appTitle');
-        if (titleEl) {
-            titleEl.textContent = isDojo ? 'DOJO SCROLL' : 'CODEX LE0NARDO';
-        }
+        if (titleEl) titleEl.textContent = isDojo ? 'DOJO SCROLL' : 'CODEX LE0NARDO';
+    }
+
+    function applyFontScale(pct) {
+        const clamped = Math.max(80, Math.min(150, Number(pct) || 100));
+        document.documentElement.style.zoom = (clamped / 100).toFixed(2);
     }
 
     function commitTheme(themeId) {
         if (!themeId) return;
         applyThemeToDom(themeId);
-        if (typeof DataStore !== 'undefined') {
-            DataStore.setActiveTheme(themeId);
-        } else if (typeof FileBridge !== 'undefined') {
-            FileBridge.saveThemeId(themeId);
-        }
+        if (typeof DataStore !== 'undefined') DataStore.setActiveTheme(themeId);
+        else if (typeof FileBridge !== 'undefined') FileBridge.saveThemeId(themeId);
     }
 
     async function initSavedTheme() {
@@ -1002,9 +1001,10 @@ const ThemeLoader = (() => {
             : (typeof FileBridge !== 'undefined' ? FileBridge.loadSavedThemeId() : 'tl03-medieval');
 
         const validTheme = themes.find(t => t.id === savedId) || themes[0];
-        if (validTheme) {
-            commitTheme(validTheme.id);
-        }
+        if (validTheme) commitTheme(validTheme.id);
+
+        const savedScale = DataStore.state.netConfig?.fontScalePercent || 100;
+        applyFontScale(savedScale);
         return themes;
     }
 
@@ -1017,14 +1017,9 @@ const ThemeLoader = (() => {
         }
     }
 
-    return {
-        fetchThemes,
-        applyThemeToDom,
-        commitTheme,
-        initSavedTheme,
-        switchViewportMode
-    };
+    return { fetchThemes, applyThemeToDom, applyFontScale, commitTheme, initSavedTheme, switchViewportMode };
 })();
+
 ```
 
 ---
@@ -1919,6 +1914,20 @@ document.addEventListener('DOMContentLoaded', async () => {
         ThemeLoader.commitTheme(list[(idx + 1) % list.length].id);
     });
 
+    document.getElementById('hankoSeal')?.addEventListener('click', () => {
+        if (typeof window.nativeExitApp === 'function') window.nativeExitApp();
+    });
+
+    let resizeTimer = null;
+    window.addEventListener('resize', () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => {
+            if (typeof window.nativeSaveWindowBounds === 'function') {
+                window.nativeSaveWindowBounds(JSON.stringify({ width: window.outerWidth, height: window.outerHeight }));
+            }
+        }, 500);
+    });
+
     document.querySelectorAll('.pacing-btn').forEach(btn => {
         btn.addEventListener('click', () => {
             document.querySelectorAll('.pacing-btn').forEach(b => b.classList.remove('active'));
@@ -1943,6 +1952,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     userInput?.addEventListener('input', autoResizeInput);
 
     const sendTurn = () => {
+        const sendBtn = document.getElementById('sendBtn');
+        if (sendBtn?.disabled) return;
+        const mode = ChatStatusController.getSelectedMode();
+        CoreActions.setPacing(mode.id);
+        if (mode.id === 'WORLD_PULSE') {
+            CoreActions.sendWorldPulse();
+            return;
+        }
         const text = userInput.value.trim();
         if (CoreActions.sendPlayerTurn(text)) {
             ChatHistory.append('player', text);
@@ -1950,6 +1967,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             autoResizeInput();
         }
     };
+
     document.getElementById('sendBtn')?.addEventListener('click', sendTurn);
     userInput?.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' && !e.shiftKey) {
@@ -1969,12 +1987,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     await ThemeLoader.initSavedTheme();
     DiceTrayWidget.init();
     ChatHistory.init();
+    ChatStatusController.init();
     await CoreNetwork.connect({
         onStatus: updateNetUi,
         onPacket: (packet) => {
             if (packet.event === 'STATUS') {
+                const isBusy = packet.status === 'BUSY';
+                ChatStatusController.setOrchestraBusy(isBusy);
                 const clock = document.getElementById('worldClock');
-                if (clock) clock.textContent = `Ход #${packet.worldVersion} • ${packet.status === 'BUSY' ? 'Оркестр работает...' : 'Ожидание игрока'}`;
+                if (clock) clock.textContent = `Ход #${packet.worldVersion} • ${isBusy ? 'Оркестр работает...' : 'Ожидание игрока'}`;
+            } else if (packet.event === 'AGENT_STATE' && packet.payload) {
+                const list = typeof packet.payload === 'string' ? JSON.parse(packet.payload) : packet.payload;
+                ChatStatusController.updateRoster(list);
             } else if (packet.event === 'SNAPSHOT' && packet.payload) {
                 const list = typeof packet.payload === 'string' ? JSON.parse(packet.payload) : packet.payload;
                 ChatHistory.loadSnapshot(list);
@@ -1986,6 +2010,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
         }
     });
+
+    ThemeLoader.applyFontScale(DataStore.state.netConfig.fontScalePercent);
 
     const openSettingsParam = new URLSearchParams(window.location.search).get('openSettings');
     if (openSettingsParam) {
@@ -2030,7 +2056,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
 <header>
   <div class="brand">
-    <div class="hanko-seal" id="hankoSeal" title="Печать Наставника">師</div>
+    <div class="hanko-seal" id="hankoSeal" title="Выход">師</div>
     <div>
       <div class="brand-title" id="appTitle">CODEX LE0NARDO</div>
       <div class="brand-sub" id="worldClock">Ожидание синхронизации...</div>
@@ -2103,6 +2129,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 <script src="/widgets/settings/agents/agents-row.js"></script>
 <script src="/widgets/settings/agents/agents.js"></script>
 <script src="/pages/central/chat/chat-history.js"></script>
+<script src="/pages/central/chat/chat-status.js"></script>
 
 <script src="/app/desktop/desktop.js"></script>
 </body>
@@ -2575,6 +2602,11 @@ const ChatHistory = (() => {
             .replace(/`([^`]+)`/g, '<code>$1</code>')
             .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
             .replace(/\*([^*]+)\*/g, '<em>$1</em>')
+            .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a class="chat-link" href="$2" target="_blank" rel="noopener noreferrer" title="$2">$1</a>')
+            .replace(/(^|[\s(>])(https?:\/\/[^\s<)]+)/g, (_, pfx, url) => {
+                const shortHost = url.replace(/^https?:\/\/(www\.)?/, '').split(/[/?#]/)[0];
+                return `${pfx}<a class="chat-link" href="${url}" target="_blank" rel="noopener noreferrer" title="${url}">${shortHost}</a>`;
+            })
             .replace(/\n{3,}/g, '\n\n');
 
         if (Array.isArray(codeBlocks)) {
@@ -2590,9 +2622,67 @@ const ChatHistory = (() => {
         html = html.replace(/<\/div>\n+([^\n<]{1,90})\n*/g, '</div><div class="code-footnote">$1</div>');
         return html;
     }
+
+    let narratorProfile = { name: 'Рассказчик', avatar: '', color: '' };
+
+    function setNarratorProfile(profile) {
+        if (!profile) return;
+        narratorProfile = {
+            name: profile.name || 'Рассказчик',
+            avatar: profile.avatar || '',
+            color: profile.color || ''
+        };
+        document.querySelectorAll('#chatStream .msg.narrator').forEach(msgEl => {
+            msgEl.style.borderLeftColor = narratorProfile.color || '';
+            const oldCard = msgEl.querySelector('.msg-agent-card');
+            if (oldCard) oldCard.replaceWith(buildAgentCard(narratorProfile));
+        });
+    }
+
+    function buildAgentCard(meta) {
+        const card = document.createElement('div');
+        card.className = 'msg-agent-card';
+
+        const frame = document.createElement('div');
+        frame.className = 'msg-agent-avatar';
+
+        const fallbackIcon = document.createElement('span');
+        fallbackIcon.textContent = '📜';
+        frame.appendChild(fallbackIcon);
+
+        const img = document.createElement('img');
+        img.style.cssText = 'width:100%;height:100%;object-fit:cover;display:none;';
+        img.onload = () => { img.style.display = 'block'; fallbackIcon.style.display = 'none'; };
+        img.onerror = () => { img.style.display = 'none'; fallbackIcon.style.display = 'inline'; };
+
+        const rawAv = (meta.avatar || '').trim();
+        if (rawAv) {
+            img.src = (rawAv.startsWith('data:') || rawAv.startsWith('http'))
+                ? rawAv : `/api/agent-avatar?customPath=${encodeURIComponent(rawAv)}`;
+        } else {
+            const themeId = DataStore.state.activeThemeId || 'tl03-medieval';
+            img.src = `/api/agent-avatar?theme=${encodeURIComponent(themeId)}&role=narrator&slot=primary`;
+        }
+        frame.appendChild(img);
+
+        const nameEl = document.createElement('div');
+        nameEl.className = 'msg-agent-name';
+        nameEl.textContent = meta.name || 'Рассказчик';
+        if (meta.color) nameEl.style.color = meta.color;
+
+        card.appendChild(frame);
+        card.appendChild(nameEl);
+        return card;
+    }
+
     function buildMsgNode(item) {
         const div = document.createElement('div');
         div.className = `msg ${item.cls}`;
+
+        if (item.cls === 'narrator') {
+            if (narratorProfile.color) div.style.borderLeftColor = narratorProfile.color;
+            div.appendChild(buildAgentCard(narratorProfile));
+        }
 
         if (item.text || (Array.isArray(item.codeBlocks) && item.codeBlocks.length > 0)) {
             const bodyEl = document.createElement('div');
@@ -2714,7 +2804,169 @@ const ChatHistory = (() => {
         });
     }
 
-    return { init, append, loadSnapshot, unpinTooltip, hasPinnedTooltip: () => Boolean(pinnedTagEl) };
+    return { init, append, loadSnapshot, setNarratorProfile, unpinTooltip, hasPinnedTooltip: () => Boolean(pinnedTagEl) };
+})();
+
+```
+
+---
+## File: `data/client/pages/central/chat/chat-status.js`
+```js
+/**
+ * Управление каруселью режимов, 4-цветными плашками агентов и полосой присутствия Рассказчика
+ */
+const ChatStatusController = (() => {
+    const MODES = [
+        {
+            id: 'FREE_ROAM',
+            label: 'Свободный',
+            desc: 'Свободный режим: произвольные действия и диалоги без жёсткой привязки ко времени'
+        },
+        {
+            id: 'SCENE_FRAME',
+            label: 'Кадр',
+            desc: 'Кадр (Сцена): действие в рамках текущей сцены и окружения с проверками навыков'
+        },
+        {
+            id: 'COMBAT_ROUND',
+            label: 'Раунд',
+            desc: 'Боевой раунд (1 секунда GURPS): строгое пошаговое действие, атака, защита или манёвр'
+        },
+        {
+            id: 'WORLD_PULSE',
+            label: 'Импульс',
+            desc: 'Импульс мира: продвинуть время и события окружения без действия игрока (поле ввода блокируется)'
+        }
+    ];
+    const THEME_SPRITES = {
+        'dojo-joke': '🛹', 'tl01-stone': '🦣', 'tl02-bronze': '🐎', 'tl03-medieval': '🛒',
+        'tl04-windage': '⛵', 'tl05-industrial': '🚂', 'tl06-mechanic': '🚗',
+        'tl07-atomic': '✈️', 'tl08-digital': '📡', 'tl09-nanotech': '🛸',
+        'tl10-cyberpunk': '🏍️', 'tl11-exotic': '🌀', 'tl12-fantasy': '🐉'
+    };
+
+    let modeIndex = 0;
+    let roster = [];
+    const workStartedAt = new Map();
+    let isOrchestraBusy = false;
+
+    function getSelectedMode() {
+        return MODES[modeIndex];
+    }
+
+    function syncModeUi() {
+        const modeBtn = document.getElementById('btnInteractionMode');
+        const userInput = document.getElementById('userInput');
+        const cur = MODES[modeIndex];
+        if (modeBtn) {
+            modeBtn.textContent = cur.label;
+            modeBtn.dataset.mode = cur.id;
+            modeBtn.title = cur.desc;
+        }
+        if (userInput) {
+            const isPulse = cur.id === 'WORLD_PULSE';
+            userInput.disabled = isPulse;
+            userInput.placeholder = isPulse
+                ? 'Режим «Импульс»: нажмите «Ход», чтобы продвинуть события мира...'
+                : 'Опишите действие персонажа...';
+        }
+    }
+
+    function setOrchestraBusy(busy) {
+        isOrchestraBusy = Boolean(busy);
+        const sendBtn = document.getElementById('sendBtn');
+        if (sendBtn) sendBtn.disabled = isOrchestraBusy;
+    }
+
+    function updateSprite() {
+        const sprite = document.getElementById('presenceAnimSprite');
+        if (!sprite) return;
+        const themeId = DataStore.state.activeThemeId || 'tl03-medieval';
+        sprite.textContent = THEME_SPRITES[themeId] || '🛒';
+    }
+
+    function renderRoster() {
+        const box = document.getElementById('agentStatusBadges');
+        const presenceBar = document.getElementById('narratorPresenceBar');
+        const presenceLbl = document.getElementById('presenceStatusLabel');
+        if (!box) return;
+
+        const now = Date.now();
+        box.innerHTML = '';
+
+        roster.forEach(ag => {
+            const chip = document.createElement('span');
+            chip.className = 'agent-status-chip';
+
+            let cls = 'st-idle';
+            let tip = `Ходит после ${ag.afterName || 'Игрока'}`;
+
+            if (ag.state === 'WORKING') {
+                if (!workStartedAt.has(ag.role)) workStartedAt.set(ag.role, now);
+                const sec = Math.floor((now - workStartedAt.get(ag.role)) / 1000);
+                if (sec >= 15) {
+                    cls = 'st-slow';
+                    tip = `Не отвечает уже ${sec} секунд`;
+                } else {
+                    cls = 'st-working';
+                    tip = `Пишет ответ уже ${sec} секунд`;
+                }
+            } else {
+                workStartedAt.delete(ag.role);
+                if (ag.state === 'ERROR' || ag.state === 'DISCONNECTED') {
+                    cls = 'st-error';
+                    tip = `Ошибка: ${ag.detail || 'обрыв связи, конец лимита или не подключен'}`;
+                }
+            }
+
+            chip.classList.add(cls);
+            chip.title = tip;
+            chip.innerHTML = `<span class="chip-dot"></span><span>${ag.name}</span>`;
+            box.appendChild(chip);
+        });
+
+        const narrator = roster.find(a => a.role === 'narrator');
+        if (narrator) ChatHistory.setNarratorProfile(narrator);
+
+        if (presenceBar && presenceLbl) {
+            updateSprite();
+            if (!narrator || narrator.state === 'DISCONNECTED' || narrator.state === 'ERROR') {
+                presenceBar.style.display = 'flex';
+                presenceLbl.className = 'presence-status-label st-offline';
+                presenceLbl.textContent = 'Не подключен';
+            } else if (narrator.state === 'WAITING') {
+                presenceBar.style.display = 'flex';
+                presenceLbl.className = 'presence-status-label st-waiting';
+                presenceLbl.textContent = 'В ожидании остальных';
+            } else if (narrator.state === 'WORKING' || isOrchestraBusy) {
+                presenceBar.style.display = 'flex';
+                presenceLbl.className = 'presence-status-label st-writing';
+                presenceLbl.textContent = 'Пишет...';
+            } else {
+                presenceBar.style.display = 'none';
+            }
+        }
+    }
+
+    function updateRoster(newRoster) {
+        if (Array.isArray(newRoster)) roster = newRoster;
+        renderRoster();
+    }
+
+    function init() {
+        syncModeUi();
+        document.getElementById('btnInteractionMode')?.addEventListener('click', () => {
+            modeIndex = (modeIndex + 1) % MODES.length;
+            syncModeUi();
+        });
+
+        DataStore.on('theme:changed', updateSprite);
+        setInterval(() => {
+            if (workStartedAt.size > 0) renderRoster();
+        }, 1000);
+    }
+
+    return { init, getSelectedMode, setOrchestraBusy, updateRoster };
 })();
 
 ```
@@ -3012,6 +3264,104 @@ textarea.text-input {
     margin: 8px 0;
     opacity: 0.65;
 }
+
+/* ================= КАРУСЕЛЬ РЕЖИМОВ И БЛОКИРОВКА «ХОД» ================= */
+.mode-carousel-btn {
+    width: 108px;
+    height: 36px;
+    flex-shrink: 0;
+    background: var(--bg-panel-alt);
+    border: var(--border-heavy);
+    border-radius: var(--radius-panel);
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink-main);
+    cursor: pointer;
+    text-align: center;
+    transition: background 0.15s, border-color 0.15s;
+}
+.mode-carousel-btn:hover { background: var(--bg-panel); border-color: var(--col-leo); }
+.mode-carousel-btn[data-mode="COMBAT_ROUND"] { border-color: var(--col-raph); color: var(--col-raph); }
+.mode-carousel-btn[data-mode="WORLD_PULSE"]  { border-color: var(--col-mike); }
+.send-btn:disabled { opacity: 0.45; cursor: not-allowed; pointer-events: none; }
+
+/* ================= 4-ЦВЕТНЫЕ ПЛАШКИ АГЕНТОВ В НИЖНЕЙ ПОЛОСЕ ================= */
+.agent-badges-list { display: flex; gap: 6px; align-items: center; }
+.agent-status-chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 2px 8px; border-radius: 3px; font-size: 11px; font-weight: 600;
+    border: 1px solid var(--border-ink); background: var(--bg-panel);
+    cursor: help; transition: background 0.2s, border-color 0.2s;
+}
+.agent-status-chip .chip-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.agent-status-chip.st-idle         { border-color: #2e8b57; background: rgba(46, 139, 87, 0.12); }
+.agent-status-chip.st-idle .chip-dot { background: #2e8b57; }
+.agent-status-chip.st-working      { border-color: #d4a017; background: rgba(212, 160, 23, 0.18); }
+.agent-status-chip.st-working .chip-dot { background: #d4a017; animation: pulseDot 1s infinite; }
+.agent-status-chip.st-slow         { border-color: #e67e22; background: rgba(230, 126, 34, 0.22); }
+.agent-status-chip.st-slow .chip-dot { background: #e67e22; }
+.agent-status-chip.st-error        { border-color: #c0392b; background: rgba(192, 57, 43, 0.18); color: #a93226; }
+.agent-status-chip.st-error .chip-dot { background: #c0392b; }
+@keyframes pulseDot { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+/* ================= СТРОКА ПРИСУТСТВИЯ РАССКАЗЧИКА ВНИЗУ ЧАТА ================= */
+.narrator-presence-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 4px 16px; min-height: 26px;
+    background: var(--bg-panel-alt); border-top: 1px dashed rgba(92, 70, 50, 0.3);
+    font-size: 11.5px; font-family: var(--font-mono); flex-shrink: 0;
+}
+.presence-anim-track {
+    flex: 1; height: 18px; position: relative; overflow: hidden;
+    border-bottom: 1px dotted rgba(92, 70, 50, 0.35);
+}
+.presence-anim-sprite {
+    position: absolute; bottom: 1px; left: 0; font-size: 13px;
+    animation: driveAcross 6s linear infinite;
+}
+@keyframes driveAcross { 0% { left: -24px; } 100% { left: 100%; } }
+.presence-status-label { font-weight: 700; white-space: nowrap; flex-shrink: 0; }
+.presence-status-label.st-writing { color: var(--ink-main); }
+.presence-status-label.st-waiting { color: #b7860b; }
+.presence-status-label.st-offline { color: #c0392b; }
+
+/* ================= ВИЗИТКА АГЕНТА (АВАТАР + ИМЯ С ОБТЕКАНИЕМ) ================= */
+.msg-agent-card {
+    float: left; width: 64px; margin: 0 12px 4px 0;
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    user-select: none;
+}
+.msg-agent-avatar {
+    width: 44px; height: 44px; border-radius: 4px;
+    border: 1.5px solid var(--border-ink); background: var(--bg-panel-alt);
+    object-fit: cover; display: flex; align-items: center; justify-content: center;
+    font-size: 20px; overflow: hidden;
+}
+.msg-agent-name {
+    font-family: var(--font-ui); font-size: 10.5px; font-weight: 700;
+    text-align: center; max-width: 64px; overflow: hidden;
+    text-overflow: ellipsis; white-space: nowrap;
+}
+.msg.narrator::after { content: ""; display: table; clear: both; }
+
+textarea.text-input:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    background: var(--bg-drawer);
+}
+
+.chat-link {
+    color: var(--col-leo);
+    font-weight: 600;
+    text-decoration: underline dotted;
+    cursor: pointer;
+}
+.chat-link:hover {
+    text-decoration: underline solid;
+    filter: brightness(1.15);
+}
+
 ```
 
 ---
@@ -3021,14 +3371,19 @@ textarea.text-input {
   <button type="button" class="chat-history-btn top-load-btn" id="btnLoadMoreChat" style="display:none;">▲ Прогрузить больше</button>
   <div class="chat-area" id="chatStream"></div>
   <button type="button" class="chat-history-btn bottom-clear-btn" id="btnClearChatCache" style="display:none;">▼ Вернуться вниз и стереть кэш</button>
+
+  <div class="narrator-presence-bar" id="narratorPresenceBar" style="display:none;">
+    <div class="presence-anim-track" id="presenceAnimTrack">
+      <span class="presence-anim-sprite" id="presenceAnimSprite">🛒</span>
+    </div>
+    <div class="presence-status-label" id="presenceStatusLabel">Пишет...</div>
+  </div>
 </div>
 
 <div class="status-band" id="statusBand">
   <div class="band-counters">
     <span id="drawerArrow">▲ Лог агентов</span>
-    <span class="badge-dot" id="badgeMech">Механик: 0</span>
-    <span class="badge-dot" id="badgeDir">Режиссёр: 0</span>
-    <span class="badge-dot" id="badgeCrit">Критик: 0</span>
+    <div class="agent-badges-list" id="agentStatusBadges"></div>
   </div>
   <div class="net-status-wrap">
     <span class="net-dot offline" id="netStatusDot"></span>
@@ -3037,9 +3392,9 @@ textarea.text-input {
 </div>
 
 <div class="input-area">
-  <button class="tray-chip" id="inputTrayChip" title="Открыть лоток дайсов">🎲 <span id="trayChipCount">0</span></button>
+  <button type="button" class="mode-carousel-btn" id="btnInteractionMode" data-mode="FREE_ROAM" title="Нажмите для смены режима интеракции (применится при нажатии «Ход»)">Свободный</button>
   <textarea class="text-input" id="userInput" rows="1" placeholder="Опишите действие персонажа..."></textarea>
-  <button class="send-btn" id="sendBtn">Ход</button>
+  <button type="button" class="send-btn" id="sendBtn">Ход</button>
 </div>
 
 ```
@@ -3066,7 +3421,7 @@ textarea.text-input {
 
     <div class="acc-section" id="accStyle">
         <button class="acc-header" type="button">
-            <span><span class="acc-arrow">▸</span> Визуальный стиль</span>
+            <span><span class="acc-arrow">▸</span> Графика</span>
             <span class="acc-summary" id="accStyleSummary">Кодекс Леонардо (TL3)</span>
         </button>
         <div class="acc-body">
@@ -3090,11 +3445,35 @@ textarea.text-input {
                 <button type="button" class="send-btn style-confirm-btn" id="btnConfirmStyle" disabled>✔ Подтвердить</button>
             </div>
 
-            <label class="toggle-row" title="Переключиться на интерфейс для мобильных устройств">
-                <input type="checkbox" class="toggle-input" id="cfgMobileModeToggle">
-                <span class="toggle-pill"></span>
-                <span>Мобильная версия интерфейса</span>
-            </label>
+            <div class="graphics-grid-row">
+                <div class="gfx-box">
+                    <span class="gfx-lbl">Размер шрифта</span>
+                    <div class="font-spinner-square" title="Модификатор размера всех шрифтов (80% – 150%)">
+                        <button type="button" id="btnFontUp">▲</button>
+                        <span id="lblFontScale">100%</span>
+                        <button type="button" id="btnFontDown">▼</button>
+                    </div>
+                </div>
+
+                <div class="gfx-box">
+                    <label class="gfx-lbl" for="inpChatDomLimit">Число сообщений в чате (мин. 10)</label>
+                    <input type="text" inputmode="numeric" class="mini-input gfx-num-input" id="inpChatDomLimit" value="20" maxlength="4">
+                </div>
+            </div>
+
+            <div class="graphics-toggles-row">
+                <label class="toggle-row" title="Всегда разворачивать окно на максимальный размер экрана">
+                    <input type="checkbox" class="toggle-input" id="cfgFullscreenToggle" checked>
+                    <span class="toggle-pill"></span>
+                    <span>Полноэкранный режим</span>
+                </label>
+
+                <label class="toggle-row" title="Переключиться на интерфейс для мобильных устройств">
+                    <input type="checkbox" class="toggle-input" id="cfgMobileModeToggle">
+                    <span class="toggle-pill"></span>
+                    <span>Мобильная версия интерфейса</span>
+                </label>
+            </div>
         </div>
     </div>
 
@@ -3768,6 +4147,24 @@ textarea.text-input {
     pointer-events: none;
 }
 
+/* ================= ГРАФИКА: КАРУСЕЛЬ ШРИФТА И ЛИМИТ ЧАТОВ ================= */
+.graphics-grid-row { display: flex; gap: 18px; align-items: center; }
+.gfx-box { display: flex; flex-direction: column; gap: 4px; }
+.gfx-lbl { font-size: 11px; font-weight: 600; color: var(--ink-muted); }
+.font-spinner-square {
+    width: 54px; height: 54px; background: var(--bg-panel); border: var(--border-heavy);
+    border-radius: var(--radius-panel); display: flex; flex-direction: column;
+    align-items: center; justify-content: space-between; overflow: hidden; user-select: none;
+}
+.font-spinner-square button {
+    width: 100%; height: 16px; border: none; background: var(--bg-panel-alt);
+    color: var(--ink-main); font-size: 9px; line-height: 1; cursor: pointer;
+}
+.font-spinner-square button:hover { background: var(--col-leo); color: #fff; }
+.font-spinner-square span { font-family: var(--font-mono); font-size: 11.5px; font-weight: 700; }
+.gfx-num-input { width: 110px; font-family: var(--font-mono); text-align: center; font-weight: 700; }
+.graphics-toggles-row { display: flex; gap: 20px; flex-wrap: wrap; }
+
 ```
 
 ---
@@ -4228,7 +4625,6 @@ const AgentsRow = (() => {
 
         nameEl.textContent = (chData.name || '').trim() || 'По умолчанию';
         nameEl.style.color = chData.accentColor || '';
-        frameEl.style.borderColor = chData.accentColor || '';
         iconEl.textContent = slot === 'fallback' ? '🛡️' : roleMeta.icon;
 
         imgEl.onload = () => { imgEl.style.display = 'block'; iconEl.style.display = 'none'; };
@@ -4239,6 +4635,11 @@ const AgentsRow = (() => {
     function updateHeader(rowEl, roleMeta, roleState) {
         const displayName = (roleState.primary.name || '').trim() || (roleState.fallback.name || '').trim();
         rowEl.querySelector('.agent-role-title').textContent = displayName ? `${roleMeta.title} // ${displayName}` : roleMeta.title;
+        const bannerEl = rowEl.querySelector('.agent-role-banner');
+        if (bannerEl) {
+            const accent = (roleState.primary.accentColor || '').trim() || (roleState.fallback.accentColor || '').trim();
+            bannerEl.style.borderLeftColor = accent || '';
+        }
     }
 
     function renderMode(paneEl, roleMeta, chData, onDirty) {
@@ -4313,10 +4714,13 @@ const AgentsRow = (() => {
             cdLbl.textContent = cdRange.value + 'с';
             cdRange.addEventListener('input', () => { chData.cooldownSec = Number(cdRange.value); cdLbl.textContent = cdRange.value + 'с'; onDirty(); });
 
+            const hasAnyPrompt = () => Boolean((chData.systemPrompt || '').trim() || (chData.turnPrompt || '').trim() || (chData.pulsePrompt || '').trim());
             const promptBtn = paneEl.querySelector('.btn-edit-prompt');
-            promptBtn.classList.toggle('has-prompt', Boolean((chData.systemPrompt || '').trim()));
-            promptBtn.addEventListener('click', () => openAgentPromptModal(roleMeta, slot, chData, (p, inj) => {
-                chData.systemPrompt = p; chData.injectPromptOnFirstMsg = inj; promptBtn.classList.toggle('has-prompt', Boolean(p)); onDirty();
+            promptBtn.classList.toggle('has-prompt', hasAnyPrompt());
+            promptBtn.addEventListener('click', () => openAgentPromptModal(roleMeta, slot, chData, (upd) => {
+                Object.assign(chData, upd);
+                promptBtn.classList.toggle('has-prompt', hasAnyPrompt());
+                onDirty();
             }));
 
             slotEl.addEventListener('click', () => openAgentIdentityModal(roleMeta, slot, chData, (n, a, c) => {
@@ -4374,6 +4778,7 @@ const AgentsStore = (() => {
             endpoint: '', model: '', targetUrlPattern: '',
             apiEndpoint: 'https://openrouter.ai', apiModel: '', apiKey: '', temperature: 0.7, maxTokens: 2048, customHeaders: '',
             localEndpoint: 'http://127.0.0.1:11434', localModel: '',
+            turnPrompt: '', pulsePrompt: '',
             cooldownSec: 5, maxMessagesBeforeReset: 0, systemPrompt: '', injectPromptOnFirstMsg: true
         };
     }
@@ -4618,7 +5023,7 @@ const AgentsStore = (() => {
                         <input type="range" class="inp-cooldown" min="0" max="60" value="5">
                         <span class="lbl-cooldown">5с</span>
                     </div>
-                    <button type="button" class="pill-btn btn-edit-prompt">📜 Промпт</button>
+                    <button type="button" class="pill-btn btn-edit-prompt">📜 Промпты</button>
                 </div>
             </div>
 
@@ -4646,7 +5051,7 @@ const AgentsStore = (() => {
                         <input type="range" class="inp-cooldown" min="0" max="60" value="5">
                         <span class="lbl-cooldown">5с</span>
                     </div>
-                    <button type="button" class="pill-btn btn-edit-prompt">📜 Промпт</button>
+                    <button type="button" class="pill-btn btn-edit-prompt">📜 Промпты</button>
                 </div>
             </div>
 
@@ -4701,6 +5106,7 @@ const SettingsAgentsWidget = (() => {
             const orig = saveBtn.textContent;
             try {
                 await AgentsStore.saveAgents(agentsData);
+                CoreNetwork.send('SYNC_REQUEST', '', EntityId.WORLD_MAIN);
                 saveBtn.textContent = '✔ Сохранено';
                 setTimeout(() => { saveBtn.textContent = orig; }, 1200);
             } catch (_) {
@@ -4888,12 +5294,45 @@ function openAgentIdentityModal(roleMeta, slot, chData, onApply) {
 ## File: `data/client/widgets/settings/agents/modals/modal-prompt.js`
 ```js
 /**
- * Модальное окно редактирования системного промпта агента.
+ * Модальное окно редактирования промптов агента (для Рассказчика: Приветственный, Сопроводительный и Импульс).
  */
 function openAgentPromptModal(roleMeta, slot, chData, onApply) {
     document.getElementById('agentPromptModal')?.remove();
     const isFallback = slot === 'fallback';
+    const isNarrator = roleMeta.id === 'narrator';
     const esc = (s) => String(s || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+    const bodyHtml = isNarrator
+        ? `
+            <div class="field-group">
+                <label>Приветственный промпт (при старте нового чата)</label>
+                <textarea class="mini-input agent-prompt-textarea" id="inpPromptWelcome" style="min-height:95px;" placeholder="Стартовая установка мира, стиль повествования и формат ответов...">${esc(chData.systemPrompt)}</textarea>
+            </div>
+            <div class="field-group">
+                <label>Сопроводительный промпт (к каждому обычному ходу)</label>
+                <textarea class="mini-input agent-prompt-textarea" id="inpPromptTurn" style="min-height:85px;" placeholder="Напоминание правил, формата тегов или контекста сцены на каждый ход...">${esc(chData.turnPrompt)}</textarea>
+            </div>
+            <div class="field-group">
+                <label>Промпт «Импульс» (при активации режима Импульс)</label>
+                <textarea class="mini-input agent-prompt-textarea" id="inpPromptPulse" style="min-height:85px;" placeholder="Инструкция для самостоятельного продвижения событий мира без действия игрока...">${esc(chData.pulsePrompt)}</textarea>
+            </div>
+            <label class="toggle-row" style="padding:0;font-size:11px;">
+                <input type="checkbox" class="toggle-input" id="chkInjectFirst" ${chData.injectPromptOnFirstMsg !== false ? 'checked' : ''}>
+                <span class="toggle-pill"></span>
+                <span>Вклеивать приветственный промпт в 1-е сообщение</span>
+            </label>
+        `
+        : `
+            <div class="field-group">
+                <label>Системный промпт роли (${roleMeta.title})</label>
+                <textarea class="mini-input agent-prompt-textarea" id="inpPromptWelcome" placeholder="Системная инструкция роли...">${esc(chData.systemPrompt)}</textarea>
+            </div>
+            <label class="toggle-row" style="padding:0;font-size:11px;">
+                <input type="checkbox" class="toggle-input" id="chkInjectFirst" ${chData.injectPromptOnFirstMsg !== false ? 'checked' : ''}>
+                <span class="toggle-pill"></span>
+                <span>Вклеивать в 1-е сообщение при старте нового чата</span>
+            </label>
+        `;
 
     const backdrop = document.createElement('div');
     backdrop.id = 'agentPromptModal';
@@ -4901,16 +5340,11 @@ function openAgentPromptModal(roleMeta, slot, chData, onApply) {
     backdrop.innerHTML = `
         <div class="agent-modal-box prompt-modal-box">
             <div class="agent-modal-head">
-                <span>📜 Системный промпт — ${roleMeta.title} (${isFallback ? 'Дублёр' : 'Основной'})</span>
+                <span>📜 Промпты — ${roleMeta.title} (${isFallback ? 'Дублёр' : 'Основной'})</span>
                 <button type="button" class="pill-btn" id="btnClosePromptModal">✕</button>
             </div>
             <div class="agent-modal-body">
-                <textarea class="mini-input agent-prompt-textarea" id="inpAgentPrompt" placeholder="Системная инструкция...">${esc(chData.systemPrompt)}</textarea>
-                <label class="toggle-row" style="padding:0;font-size:11px;">
-                    <input type="checkbox" class="toggle-input" id="chkInjectFirst" ${chData.injectPromptOnFirstMsg !== false ? 'checked' : ''}>
-                    <span class="toggle-pill"></span>
-                    <span>Вклеивать в 1-е сообщение при старте нового чата</span>
-                </label>
+                ${bodyHtml}
                 <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
                     <button type="button" class="pill-btn" id="btnCancelPrompt">Отмена</button>
                     <button type="button" class="send-btn" id="btnSavePrompt" style="height:30px;padding:0 14px;">Сохранить</button>
@@ -4925,7 +5359,11 @@ function openAgentPromptModal(roleMeta, slot, chData, onApply) {
     backdrop.querySelector('#btnCancelPrompt').addEventListener('click', close);
     backdrop.addEventListener('click', (e) => { if (e.target === backdrop) close(); });
     backdrop.querySelector('#btnSavePrompt').addEventListener('click', () => {
-        onApply(backdrop.querySelector('#inpAgentPrompt').value.trim(), backdrop.querySelector('#chkInjectFirst').checked);
+        const welcome = backdrop.querySelector('#inpPromptWelcome')?.value.trim() || '';
+        const turn = backdrop.querySelector('#inpPromptTurn')?.value.trim() || '';
+        const pulse = backdrop.querySelector('#inpPromptPulse')?.value.trim() || '';
+        const inject = backdrop.querySelector('#chkInjectFirst')?.checked !== false;
+        onApply({ systemPrompt: welcome, turnPrompt: turn, pulsePrompt: pulse, injectPromptOnFirstMsg: inject });
         close();
     });
 }
@@ -5369,8 +5807,7 @@ function renderAgentLocal(container, chData, onDirty) {
 ## File: `data/client/widgets/settings/graphics/graphics.js`
 ```js
 /**
- * Виджет аккордеона и секции «Визуальный стиль» (Desktop & Mobile).
- * Возвращает коллбэк отката неподтверждённой темы при закрытии окна настроек.
+ * Виджет аккордеона и секции «Графика» (темы, масштаб шрифтов, лимит чатов и полноэкранный режим).
  */
 const SettingsStyleWidget = (() => {
     const ACC_STORAGE_KEY = 'codex_settings_acc';
@@ -5383,10 +5820,7 @@ const SettingsStyleWidget = (() => {
 
     function restoreAccordionState(rootEl) {
         let saved = null;
-        try {
-            saved = JSON.parse(sessionStorage.getItem(ACC_STORAGE_KEY) || 'null');
-        } catch (_) {}
-
+        try { saved = JSON.parse(sessionStorage.getItem(ACC_STORAGE_KEY) || 'null'); } catch (_) {}
         rootEl.querySelectorAll('.acc-section').forEach(section => {
             if (saved && section.id && typeof saved[section.id] === 'boolean') {
                 section.classList.toggle('open', saved[section.id]);
@@ -5398,16 +5832,28 @@ const SettingsStyleWidget = (() => {
 
     function saveAccordionState(rootEl) {
         const state = {};
-        rootEl.querySelectorAll('.acc-section[id]').forEach(sec => {
-            state[sec.id] = sec.classList.contains('open');
-        });
+        rootEl.querySelectorAll('.acc-section[id]').forEach(sec => { state[sec.id] = sec.classList.contains('open'); });
+        try { sessionStorage.setItem(ACC_STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+    }
+
+    async function persistGraphics(patch) {
+        const next = { ...DataStore.state.netConfig, ...patch };
+        DataStore.setNetConfig(next);
         try {
-            sessionStorage.setItem(ACC_STORAGE_KEY, JSON.stringify(state));
+            await fetch('/api/save-graphics', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    defaultTheme: DataStore.state.activeThemeId,
+                    maxChatDomMessages: next.maxChatDomMessages,
+                    fontScalePercent: next.fontScalePercent,
+                    enableFullscreen: next.enableFullscreen
+                })
+            });
         } catch (_) {}
     }
 
     async function mount(rootEl = document) {
-        // 1. Аккордеон с восстановлением и сохранением состояния
         restoreAccordionState(rootEl);
 
         rootEl.querySelectorAll('.acc-header').forEach(header => {
@@ -5421,20 +5867,53 @@ const SettingsStyleWidget = (() => {
             });
         });
 
-        // 2. Тумблер «Мобильная версия»
         const mobileToggle = rootEl.querySelector('#cfgMobileModeToggle');
         if (mobileToggle) {
             mobileToggle.checked = window.location.pathname.includes('/mobile/');
-            mobileToggle.addEventListener('change', () => {
-                ThemeLoader.switchViewportMode(mobileToggle.checked);
+            mobileToggle.addEventListener('change', () => ThemeLoader.switchViewportMode(mobileToggle.checked));
+        }
+
+        // Полноэкранный режим
+        const fsToggle = rootEl.querySelector('#cfgFullscreenToggle');
+        if (fsToggle) {
+            fsToggle.checked = DataStore.state.netConfig?.enableFullscreen !== false;
+            fsToggle.addEventListener('change', async () => {
+                const enabled = fsToggle.checked;
+                if (typeof window.nativeSetFullscreen === 'function') window.nativeSetFullscreen(String(enabled));
+                await persistGraphics({ enableFullscreen: enabled });
             });
         }
 
-        // 3. Выбор и предпросмотр темы
-        const themes = DataStore.state.themes.length > 0
-            ? DataStore.state.themes
-            : await ThemeLoader.fetchThemes();
+        // Квадратная вертикальная карусель масштаба шрифтов (80% .. 150%)
+        const lblFont = rootEl.querySelector('#lblFontScale');
+        let curScale = Number(DataStore.state.netConfig?.fontScalePercent) || 100;
+        if (lblFont) lblFont.textContent = `${curScale}%`;
 
+        const updateScale = async (delta) => {
+            curScale = Math.max(80, Math.min(150, curScale + delta));
+            if (lblFont) lblFont.textContent = `${curScale}%`;
+            ThemeLoader.applyFontScale(curScale);
+            await persistGraphics({ fontScalePercent: curScale });
+        };
+        rootEl.querySelector('#btnFontUp')?.addEventListener('click', () => updateScale(5));
+        rootEl.querySelector('#btnFontDown')?.addEventListener('click', () => updateScale(-5));
+
+        // Число сообщений в чате (только цифры, минимум 10)
+        const inpLimit = rootEl.querySelector('#inpChatDomLimit');
+        if (inpLimit) {
+            inpLimit.value = String(Math.max(10, Number(DataStore.state.netConfig?.maxChatDomMessages) || 20));
+            inpLimit.addEventListener('input', () => {
+                inpLimit.value = inpLimit.value.replace(/\D+/g, '');
+            });
+            inpLimit.addEventListener('change', async () => {
+                const val = Math.max(10, Number(inpLimit.value) || 20);
+                inpLimit.value = String(val);
+                await persistGraphics({ maxChatDomMessages: val });
+            });
+        }
+
+        // Темы оформления
+        const themes = DataStore.state.themes.length > 0 ? DataStore.state.themes : await ThemeLoader.fetchThemes();
         const catSelect = rootEl.querySelector('#cfgStyleCategory');
         const dropdown = rootEl.querySelector('#customStyleDropdown');
         const trigger = rootEl.querySelector('#styleDropdownTrigger');
@@ -5464,23 +5943,18 @@ const SettingsStyleWidget = (() => {
             if (!menu) return;
             const cat = catSelect ? catSelect.value : 'all';
             menu.innerHTML = '';
-
             const filtered = themes.filter(t => cat === 'all' || t.category === cat);
             if (filtered.length === 0) {
                 updateTrigger(null);
                 menu.innerHTML = '<div class="empty-placeholder" style="border:none;padding:10px;">В этой категории пока нет стилей</div>';
                 return;
             }
-
             updateTrigger(filtered.some(t => t.id === previewTheme?.id) ? previewTheme : filtered[0]);
-
             filtered.forEach(theme => {
                 const item = document.createElement('button');
                 item.type = 'button';
                 item.className = 'style-dropdown-item' + (theme.id === previewTheme?.id ? ' active' : '');
-                const iconHtml = theme.icon
-                    ? `<img class="style-icon-img" src="${esc(theme.icon)}" onerror="this.style.display='none'" alt="">`
-                    : '';
+                const iconHtml = theme.icon ? `<img class="style-icon-img" src="${esc(theme.icon)}" onerror="this.style.display='none'" alt="">` : '';
                 item.innerHTML = `${iconHtml}<span>${esc(theme.name)}</span>`;
                 item.addEventListener('click', () => {
                     previewTheme = theme;
@@ -5494,26 +5968,21 @@ const SettingsStyleWidget = (() => {
             });
         }
 
-        confirmBtn?.addEventListener('click', () => {
+        confirmBtn?.addEventListener('click', async () => {
             if (!previewTheme) return;
             committedTheme = previewTheme;
             ThemeLoader.commitTheme(committedTheme.id);
             if (styleSummary) styleSummary.textContent = committedTheme.name;
             confirmBtn.disabled = true;
+            await persistGraphics({ defaultTheme: committedTheme.id });
         });
 
         if (styleSummary && committedTheme) styleSummary.textContent = committedTheme.name;
         renderItems();
 
-        trigger?.addEventListener('click', (e) => {
-            e.stopPropagation();
-            dropdown?.classList.toggle('open');
-        });
+        trigger?.addEventListener('click', (e) => { e.stopPropagation(); dropdown?.classList.toggle('open'); });
         catSelect?.addEventListener('change', renderItems);
-
-        const onDocClick = (e) => {
-            if (dropdown && !dropdown.contains(e.target)) dropdown.classList.remove('open');
-        };
+        const onDocClick = (e) => { if (dropdown && !dropdown.contains(e.target)) dropdown.classList.remove('open'); };
         document.addEventListener('click', onDocClick);
 
         return () => {

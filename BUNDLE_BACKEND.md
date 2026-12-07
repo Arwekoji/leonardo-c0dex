@@ -169,14 +169,14 @@ src/main/java/org/maven/util/service/reader/ReaderFile.java
     "primary" : {
       "enabled" : true,
       "name" : "Кусс",
-      "accentColor" : "#1f06e0",
+      "accentColor" : "",
       "customAvatar" : "data:image/webp;base64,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",
       "protocol" : "BROWSER_TAB",
       "hiddenService" : "gemini",
       "hiddenUrl" : "https://google.com",
       "hiddenStatus" : "NONE",
       "endpoint" : "http://127.0.0.1:9222",
-      "model" : "Здравствуй, ИИ. Расскажи, пожалуйста, о себе - Поиск в Google",
+      "model" : "карри рецепт - Поиск в Google",
       "targetUrlPattern" : "https://www.google.com/search",
       "apiEndpoint" : "https://openrouter.ai",
       "apiModel" : "",
@@ -402,10 +402,12 @@ src/main/java/org/maven/util/service/reader/ReaderFile.java
       "title" : "Leonardo Codex",
       "width" : 800,
       "height" : 600,
+      "enableFullscreen" : true,
       "enableDevMode" : true
     },
-    "defaultTheme" : "tl3-medieval",
-    "maxChatDomMessages" : 20
+    "defaultTheme" : "tl02-bronze",
+    "maxChatDomMessages" : 20,
+    "fontScalePercent" : 100
   },
   "logic" : {
     "browserLaunchAttempts" : 6,
@@ -425,7 +427,8 @@ src/main/java/org/maven/util/service/reader/ReaderFile.java
     "dirLogError" : "file:///C:/Users/twi/IdeaProjects/Leonardo_C0dex/logs/errors.log",
     "dirIpMirrors" : "file:///C:/Users/twi/IdeaProjects/Leonardo_C0dex/configs/ipmirrors.json",
     "dirClientSettings" : "file:///C:/Users/twi/IdeaProjects/Leonardo_C0dex/configs/client_settings.json",
-    "dirAgents" : "file:///C:/Users/twi/IdeaProjects/Leonardo_C0dex/configs/agents.json"
+    "dirAgents" : "file:///C:/Users/twi/IdeaProjects/Leonardo_C0dex/configs/agents.json",
+    "dirAgentDrivers" : "file:///C:/Users/twi/IdeaProjects/Leonardo_C0dex/configs/drivers/agents/"
   }
 }
 ```
@@ -540,8 +543,7 @@ src/main/java/org/maven/util/service/reader/ReaderFile.java
     "newChatButton": "",
     "exclude": [
       "g-scrolling-carousel",
-      "sup",
-      "a"
+      "sup"
     ]
   }
 }
@@ -621,7 +623,7 @@ public class Initializer {
             Runtime.getRuntime().addShutdownHook(new Thread(gateway::stop));
 
             Window window = new Window();
-            window.open(config.getSettings()); // Waiting process
+            window.open(config); // Waiting process
 
             // Когда окно закрывается, останавливаем сервер и печатаем итог телеметрии сессии
             turnCoordinator.shutdown();
@@ -1119,36 +1121,33 @@ package org.maven.config.section;
  * Запись настроек интерфейса приложения
  *
  * @param window             Настройки локального окна на ПК-сервере
- * @param defaultTheme       Тема оформления по умолчанию (например, "tl3-medieval")
- * @param maxChatDomMessages Лимит одновременно отрисованных сообщений в ленте (защита от перегрузки DOM)
+ * @param defaultTheme       Тема оформления по умолчанию
+ * @param maxChatDomMessages Единый лимит сообщений для основного чата и чата субагентов (минимум 10)
+ * @param fontScalePercent   Масштаб всех шрифтов интерфейса в процентах (80..150)
  */
-public record Ui(WindowConfig window, String defaultTheme, int maxChatDomMessages) {
-    // ======================== DEFAULT CONSTANTS ========================
+public record Ui(WindowConfig window, String defaultTheme, int maxChatDomMessages, int fontScalePercent) {
     public static final String DEFAULT_THEME = "tl3-medieval";
     public static final int DEFAULT_MAX_CHAT_DOM = 20;
-    public static final int MIN_CHAT_DOM = 20;
-    // ===================================================================
+    public static final int MIN_CHAT_DOM = 10;
+    public static final int DEFAULT_FONT_SCALE = 100;
 
     public Ui {
         if (window == null) window = WindowConfig.defaults();
         if (defaultTheme == null || defaultTheme.isBlank()) defaultTheme = DEFAULT_THEME;
         if (maxChatDomMessages < MIN_CHAT_DOM) maxChatDomMessages = DEFAULT_MAX_CHAT_DOM;
+        if (fontScalePercent < 80 || fontScalePercent > 150) fontScalePercent = DEFAULT_FONT_SCALE;
     }
 
     public static Ui defaults() {
-        return new Ui(WindowConfig.defaults(), DEFAULT_THEME, DEFAULT_MAX_CHAT_DOM);
+        return new Ui(WindowConfig.defaults(), DEFAULT_THEME, DEFAULT_MAX_CHAT_DOM, DEFAULT_FONT_SCALE);
     }
 
-    /**
-     * Параметры нативного окна запускаемого на ПК-сервере (Desktop)
-     */
-    public record WindowConfig(String title, int width, int height, boolean enableDevMode) {
-        // ======================== DEFAULT CONSTANTS ========================
+    public record WindowConfig(String title, int width, int height, boolean enableFullscreen, boolean enableDevMode) {
         public static final String DEFAULT_TITLE = "Leonardo Codex";
         public static final int DEFAULT_MIN_WIDTH = 800;
         public static final int DEFAULT_MIN_HEIGHT = 600;
+        public static final boolean DEFAULT_FULLSCREEN = true;
         public static final boolean DEFAULT_DEV_MODE = false;
-        // ===================================================================
 
         public WindowConfig {
             if (title == null || title.isBlank()) title = DEFAULT_TITLE;
@@ -1157,7 +1156,7 @@ public record Ui(WindowConfig window, String defaultTheme, int maxChatDomMessage
         }
 
         public static WindowConfig defaults() {
-            return new WindowConfig(DEFAULT_TITLE, DEFAULT_MIN_WIDTH, DEFAULT_MIN_HEIGHT, DEFAULT_DEV_MODE);
+            return new WindowConfig(DEFAULT_TITLE, DEFAULT_MIN_WIDTH, DEFAULT_MIN_HEIGHT, DEFAULT_FULLSCREEN, DEFAULT_DEV_MODE);
         }
     }
 }
@@ -1878,6 +1877,13 @@ final class DomScripts {
                     if (tag === 'STRONG' || tag === 'B') { const t = kids().trim(); return t ? ' **' + t + '** ' : ''; }
                     if (tag === 'EM' || tag === 'I') { const t = kids().trim(); return t ? ' *' + t + '* ' : ''; }
                     if (tag === 'CODE') { const t = kids().trim(); return t ? ' `' + t + '` ' : ''; }
+                    if (tag === 'A') {
+                      const href = (el.getAttribute('href') || '').trim();
+                      const label = kids().replace(/\\s+/g, ' ').trim();
+                      if (!href || href.startsWith('javascript:')) return label;
+                      const cleanTitle = label && !label.startsWith('http') ? label : href.replace(/^https?:\\/\\/(www\\.)?/, '').split(/[/?#]/)[0];
+                      return ' [' + cleanTitle + '](' + href + ') ';
+                    }
                     if (/^H[1-4]$/.test(tag)) {
                       const t = kids().trim();
                       return t ? '\\n\\n' + '#'.repeat(Number(tag[1])) + ' ' + t + '\\n\\n' : '';
@@ -1891,7 +1897,7 @@ final class DomScripts {
                     }
                     if (tag === 'LI') {
                       const t = kids().trim();
-                      return t ? '  '.repeat(Math.max(0, depth - 1)) + '• ' + t + '\\n' : '';
+                      return t ? '\\n' + '  '.repeat(Math.max(0, depth - 1)) + '• ' + t + '\\n' : '';
                     }
                     if (tag === 'TR') {
                       const cells = Array.from(el.children).map(td => walk(td, depth).trim()).filter(Boolean);
@@ -2489,12 +2495,23 @@ public class AgentRouter {
         int cooldownSec = num(cfg, "cooldownSec", 5);
         int maxReset = num(cfg, "maxMessagesBeforeReset", 0);
         String sysPrompt = str(cfg, "systemPrompt", "");
+        String turnPrompt = str(cfg, "turnPrompt", "");
+        String pulsePrompt = str(cfg, "pulsePrompt", "");
         boolean injectFirst = !Boolean.FALSE.equals(cfg.get("injectPromptOnFirstMsg"));
+
+        String effectiveUserMsg = userMessage;
+        if ("narrator".equals(roleId)) {
+            boolean isPulse = userMessage.contains("[WORLD PULSE]");
+            String extra = isPulse ? pulsePrompt : turnPrompt;
+            if (!extra.isBlank()) {
+                effectiveUserMsg = "[NARRATOR DIRECTIVE]\n" + extra + "\n\n" + userMessage;
+            }
+        }
 
         cooldownTimer.awaitReady(slotKey, cooldownSec);
         boolean shouldReset = chatCounter.shouldResetAndIncrement(slotKey, maxReset);
 
-        Prompt prompt = new Prompt(roleId, sysPrompt, userMessage, history, shouldReset, injectFirst);
+        Prompt prompt = new Prompt(roleId, sysPrompt, effectiveUserMsg, history, shouldReset, injectFirst);
         Reply reply = bridge.ask(cfg, prompt);
 
         if (reply.ok()) {
@@ -2650,20 +2667,32 @@ import tools.jackson.databind.ObjectMapper;
 
 import java.nio.file.Path;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Координатор игровых ходов и синхронизации истории диалога из вкладки Рассказчика
+ * Координатор игровых ходов, синхронизации истории и живых статусов агентов
  */
 public class TurnCoordinator {
+    private static final Map<String, String> DEFAULT_NAMES = Map.of(
+            "narrator", "Рассказчик",
+            "mechanic", "Механик",
+            "director", "Режиссёр",
+            "critic", "Критик"
+    );
+
     private final TurnPipeline pipeline;
     private final SocketGateway gateway;
     private final World world;
     private final ObjectMapper mapper;
     private final Path agentsPath;
     private final BridgeBrowserTab browserBridge;
+    private final Map<String, Bridge> bridges;
     private final List<String> recentHistory = new CopyOnWriteArrayList<>();
+    private final Map<String, String> liveStates = new ConcurrentHashMap<>();
+    private final Map<String, String> liveDetails = new ConcurrentHashMap<>();
+    private volatile String currentPacing = "FREE_ROAM";
 
     public TurnCoordinator(ConfigManager configManager, SocketGateway gateway, World world, ObjectMapper mapper) {
         this.gateway = gateway;
@@ -2672,7 +2701,7 @@ public class TurnCoordinator {
         this.agentsPath = configManager.getSettings().storage().dirAgents();
         this.browserBridge = new BridgeBrowserTab(mapper, configManager.getSettings().storage().dirDataMod());
 
-        Map<String, Bridge> bridges = Map.of(
+        this.bridges = Map.of(
                 "API", new BridgeHttpApi(mapper),
                 "LOCAL_APP", new BridgeLocalNet(mapper),
                 "BROWSER_TAB", browserBridge,
@@ -2681,10 +2710,95 @@ public class TurnCoordinator {
 
         AgentRouter router = new AgentRouter(agentsPath, mapper, bridges);
         this.pipeline = new TurnPipeline(router, agentsPath, mapper);
+        this.pipeline.setStatusListener((roleId, state, detail) -> {
+            liveStates.put(roleId, state);
+            liveDetails.put(roleId, detail == null ? "" : detail);
+            broadcastAgentRoster();
+        });
     }
 
     public void onClientConnected(Session session) {
-        Thread.ofVirtual().start(() -> sendHistorySnapshot(session));
+        Thread.ofVirtual().start(() -> {
+            sendAgentRoster(session);
+            sendHistorySnapshot(session);
+        });
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<Map<String, Object>> buildAgentRoster() {
+        List<Map<String, Object>> list = new ArrayList<>();
+        try {
+            Map<String, Object> allCfg = AgentsService.getConfigSnapshot(agentsPath, mapper);
+            boolean autonomous = allCfg.get("narrator") instanceof Map<?, ?> nm && Boolean.TRUE.equals(nm.get("autonomous"));
+            List<String> activeSupportNames = new ArrayList<>();
+            for (String sup : List.of("critic", "director", "mechanic")) {
+                if (pipeline.isRoleActive(allCfg, sup)) {
+                    activeSupportNames.add(resolveDisplayName((Map<String, Object>) allCfg.get(sup), sup));
+                }
+            }
+
+            for (String roleId : List.of("narrator", "critic", "director", "mechanic")) {
+                if (!pipeline.isRoleActive(allCfg, roleId)) continue;
+                Map<String, Object> roleMap = (Map<String, Object>) allCfg.get(roleId);
+                Map<String, Object> primary = (Map<String, Object>) roleMap.get("primary");
+                Map<String, Object> fallback = (Map<String, Object>) roleMap.get("fallback");
+
+                String displayName = resolveDisplayName(roleMap, roleId);
+                String avatar = primary != null && primary.get("customAvatar") != null ? primary.get("customAvatar").toString().trim() : "";
+                String color = primary != null && primary.get("accentColor") != null ? primary.get("accentColor").toString().trim() : "";
+
+                boolean ready = isChannelReady(primary) || (fallback != null && Boolean.TRUE.equals(fallback.get("enabled")) && isChannelReady(fallback));
+                String state = liveStates.getOrDefault(roleId, "IDLE");
+                String detail = liveDetails.getOrDefault(roleId, "");
+                if (!ready && ("IDLE".equals(state) || "DISCONNECTED".equals(state))) {
+                    state = "DISCONNECTED";
+                    detail = "Внешний браузер или вкладка с драйвером не найдены";
+                }
+
+                String afterName = ("narrator".equals(roleId) && !autonomous && !activeSupportNames.isEmpty())
+                        ? String.join(", ", activeSupportNames) : "Игрока";
+
+                Map<String, Object> item = new LinkedHashMap<>();
+                item.put("role", roleId);
+                item.put("name", displayName);
+                item.put("avatar", avatar);
+                item.put("color", color);
+                item.put("state", state);
+                item.put("detail", detail);
+                item.put("afterName", afterName);
+                list.add(item);
+            }
+        } catch (Exception ignored) {}
+        return list;
+    }
+
+    @SuppressWarnings("unchecked")
+    private String resolveDisplayName(Map<String, Object> roleMap, String roleId) {
+        if (roleMap != null && roleMap.get("primary") instanceof Map<?, ?> p && p.get("name") != null) {
+            String n = p.get("name").toString().trim();
+            if (!n.isBlank()) return n;
+        }
+        return DEFAULT_NAMES.getOrDefault(roleId, roleId);
+    }
+
+    private boolean isChannelReady(Map<String, Object> ch) {
+        if (ch == null || Boolean.FALSE.equals(ch.get("enabled"))) return false;
+        String proto = ch.get("protocol") != null ? ch.get("protocol").toString() : "API";
+        Bridge b = bridges.get(proto);
+        return b != null && b.isReady(ch);
+    }
+
+
+    public void broadcastAgentRoster() {
+        gateway.broadcast(Packet.FromServer.message(
+                world.currentTurn(), EntityId.SYSTEM_CORE, Packet.FromServer.Event.AGENT_STATE, buildAgentRoster(), new AtomicBoolean(gateway.getBusy())
+        ));
+    }
+
+    public void sendAgentRoster(Session session) {
+        gateway.sendPacket(session, Packet.FromServer.message(
+                world.currentTurn(), EntityId.SYSTEM_CORE, Packet.FromServer.Event.AGENT_STATE, buildAgentRoster(), new AtomicBoolean(gateway.getBusy())
+        ));
     }
 
     @SuppressWarnings("unchecked")
@@ -2731,7 +2845,12 @@ public class TurnCoordinator {
         String payload = packet.payload() != null ? String.valueOf(packet.payload()).trim() : "";
 
         if (event == Packet.FromClient.Event.SYNC_REQUEST) {
+            liveStates.clear();
+            liveDetails.clear();
             onClientConnected(session);
+        } else if (event == Packet.FromClient.Event.SET_PACING && !payload.isBlank()) {
+            this.currentPacing = payload;
+            WriterConsole.printLog("Темп игры изменён при ходе: " + payload);
         } else if (event == Packet.FromClient.Event.PLAYER_TURN && !payload.isBlank()) {
             if (domain != EntityId.Domain.ACTOR) {
                 gateway.sendPacket(session, Packet.FromServer.error(
@@ -2741,8 +2860,6 @@ public class TurnCoordinator {
             Thread.ofVirtual().start(() -> processPlayerTurn(targetId, payload));
         } else if (event == Packet.FromClient.Event.WORLD_PULSE) {
             Thread.ofVirtual().start(() -> processPlayerTurn(EntityId.WORLD_MAIN, "[WORLD PULSE] Advance world events and ambient scene details."));
-        } else {
-            WriterConsole.printLog("Пакет [" + event + "] (домен=" + domain + ", id=" + targetId + "): " + payload);
         }
     }
 
@@ -2781,6 +2898,7 @@ public class TurnCoordinator {
         } finally {
             gateway.setBusy(false);
             gateway.broadcast(Packet.FromServer.status(world.currentTurn(), EntityId.WORLD_MAIN, new AtomicBoolean(false)));
+            broadcastAgentRoster();
         }
     }
 
@@ -2807,25 +2925,28 @@ import org.maven.network.agents.format.Reply;
 import tools.jackson.databind.ObjectMapper;
 
 import java.nio.file.Path;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.*;
+import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Конвейер игрового хода: аналитики (Механик, Режиссёр, Критик) -> Рассказчик (или автономный режим)
+ * Конвейер игрового хода с публикацией живых статусов агентов
  */
 public class TurnPipeline {
-    private static final List<String> SUPPORT_ROLES = List.of("mechanic", "director", "critic");
+    public static final List<String> ALL_ROLES = List.of("narrator", "critic", "director", "mechanic");
+    private static final List<String> SUPPORT_ROLES = List.of("critic", "director", "mechanic");
+
+    @FunctionalInterface
+    public interface StatusListener {
+        void onAgentState(String roleId, String state, String detail);
+    }
 
     private final AgentRouter router;
     private final Path agentsPath;
     private final ObjectMapper mapper;
     private final ExecutorService pool = Executors.newCachedThreadPool();
     private final AtomicBoolean busy = new AtomicBoolean(false);
+    private volatile StatusListener statusListener;
 
     public TurnPipeline(AgentRouter router, Path agentsPath, ObjectMapper mapper) {
         this.router = router;
@@ -2833,8 +2954,17 @@ public class TurnPipeline {
         this.mapper = mapper;
     }
 
+    public void setStatusListener(StatusListener listener) {
+        this.statusListener = listener;
+    }
+
     public boolean isBusy() {
         return busy.get();
+    }
+
+    private void emit(String roleId, String state, String detail) {
+        StatusListener l = this.statusListener;
+        if (l != null) l.onAgentState(roleId, state, detail);
     }
 
     public Map<String, Reply> runTurn(String playerAction, List<String> recentHistory) {
@@ -2845,17 +2975,21 @@ public class TurnPipeline {
         try {
             Map<String, Object> cfg = AgentsService.getConfigSnapshot(agentsPath, mapper);
             Map<String, Reply> results = new LinkedHashMap<>();
+            boolean autonomous = isFlagEnabled(cfg, "narrator", "autonomous");
 
-            // Если у Рассказчика включён автономный режим — пропускаем запуск и ожидание вторичных агентов
-            if (!isNarratorAutonomous(cfg)) {
+            if (!autonomous) {
+                List<String> activeSupport = SUPPORT_ROLES.stream().filter(r -> isRoleActive(cfg, r)).toList();
+                if (!activeSupport.isEmpty()) {
+                    emit("narrator", "WAITING", "В ожидании остальных");
+                }
+
                 Map<String, CompletableFuture<Reply>> asyncTasks = new LinkedHashMap<>();
-                for (String roleId : SUPPORT_ROLES) {
-                    if (!isRoleActive(cfg, roleId)) continue;
+                for (String roleId : activeSupport) {
                     if (isFlagEnabled(cfg, roleId, "allowParallel")) {
-                        asyncTasks.put(roleId, CompletableFuture.supplyAsync(
-                                () -> router.dispatch(roleId, playerAction, recentHistory), pool));
+                        emit(roleId, "WORKING", "");
+                        asyncTasks.put(roleId, CompletableFuture.supplyAsync(() -> dispatchWithState(roleId, playerAction, recentHistory), pool));
                     } else {
-                        results.put(roleId, router.dispatch(roleId, playerAction, recentHistory));
+                        results.put(roleId, dispatchWithState(roleId, playerAction, recentHistory));
                     }
                 }
                 for (var entry : asyncTasks.entrySet()) {
@@ -2863,10 +2997,8 @@ public class TurnPipeline {
                 }
             }
 
-            // Формируем запрос для Рассказчика (на английском для экономии токенов)
             StringBuilder narratorInput = new StringBuilder();
             narratorInput.append("[PLAYER ACTION]\n").append(playerAction).append("\n");
-
             for (String roleId : SUPPORT_ROLES) {
                 Reply r = results.get(roleId);
                 if (r != null && r.ok() && !r.text().isBlank()) {
@@ -2874,28 +3006,35 @@ public class TurnPipeline {
                 }
             }
 
-            Reply narratorReply = router.dispatch("narrator", narratorInput.toString(), recentHistory);
+            Reply narratorReply = dispatchWithState("narrator", narratorInput.toString(), recentHistory);
             results.put("narrator", narratorReply);
             return results;
         } catch (Exception e) {
+            emit("narrator", "ERROR", e.getMessage());
             return Map.of("narrator", Reply.failure("CONFIG_ERROR", e.getMessage(), 0));
         } finally {
             busy.set(false);
         }
     }
 
-    private boolean isNarratorAutonomous(Map<String, Object> allCfg) {
-        return isFlagEnabled(allCfg, "narrator", "autonomous");
+    private Reply dispatchWithState(String roleId, String input, List<String> history) {
+        emit(roleId, "WORKING", "");
+        Reply reply = router.dispatch(roleId, input, history);
+        if (reply.ok()) {
+            emit(roleId, "IDLE", "");
+        } else {
+            emit(roleId, "ERROR", reply.errorCode() + ": " + reply.errorMessage());
+        }
+        return reply;
     }
 
     @SuppressWarnings("unchecked")
-    private boolean isRoleActive(Map<String, Object> allCfg, String roleId) {
+    public boolean isRoleActive(Map<String, Object> allCfg, String roleId) {
         if (!(allCfg.get(roleId) instanceof Map<?, ?> roleMap)) return false;
         Map<String, Object> primary = (Map<String, Object>) roleMap.get("primary");
         Map<String, Object> fallback = (Map<String, Object>) roleMap.get("fallback");
-        boolean pOk = primary != null && !Boolean.FALSE.equals(primary.get("enabled"));
-        boolean fOk = fallback != null && Boolean.TRUE.equals(fallback.get("enabled"));
-        return pOk || fOk;
+        return (primary != null && !Boolean.FALSE.equals(primary.get("enabled")))
+                || (fallback != null && Boolean.TRUE.equals(fallback.get("enabled")));
     }
 
     private boolean isFlagEnabled(Map<String, Object> allCfg, String roleId, String flagName) {
@@ -3508,7 +3647,7 @@ public interface Packet {
     }
 
     record FromServer(long worldVersion, long dataId, Event event, Object payload, ServerStatus status) implements Packet {
-        public enum Event {ERROR, STATUS, STATE_UPDATE, SNAPSHOT}
+        public enum Event {ERROR, STATUS, STATE_UPDATE, SNAPSHOT, AGENT_STATE}
 
         public enum ServerStatus {
             IDLE, BUSY;
@@ -3958,9 +4097,10 @@ public final class NetworkRoutes {
                     old.ui().window().title(),
                     old.ui().window().width(),
                     old.ui().window().height(),
+                    old.ui().window().enableFullscreen(),
                     body.path("devMode").asBoolean(old.ui().window().enableDevMode())
             );
-            Ui updatedUi = new Ui(updatedWin, old.ui().defaultTheme(), old.ui().maxChatDomMessages());
+            Ui updatedUi = new Ui(updatedWin, old.ui().defaultTheme(), old.ui().maxChatDomMessages(), old.ui().fontScalePercent());
 
             configManager.setSettings(new Settings(updatedUi, old.logic(), updatedNet, old.storage()));
             configManager.saveSettingsFile();
@@ -4071,7 +4211,9 @@ package org.maven.network.client.gateway.api;
 import io.javalin.config.RoutesConfig;
 import io.javalin.http.Context;
 import org.maven.config.ConfigManager;
+import org.maven.config.Settings;
 import org.maven.config.section.Storage;
+import org.maven.config.section.Ui;
 import org.maven.network.client.access.HostGuard;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -4109,9 +4251,38 @@ public final class StyleRoutes {
                 }
             }
             result.put("maxChatDomMessages", settings.ui().maxChatDomMessages());
+            result.put("fontScalePercent", settings.ui().fontScalePercent());
+            result.put("enableFullscreen", settings.ui().window().enableFullscreen());
             result.put("browserLaunchAttempts", settings.logic().browserLaunchAttempts());
             result.put("browserLaunchIntervalMs", settings.logic().browserLaunchIntervalMs());
             ctx.result(mapper.writeValueAsString(result));
+        });
+
+        routes.post("/api/save-graphics", ctx -> {
+            ctx.contentType("application/json; charset=utf-8");
+            if (!HostGuard.isLocalRequest(ctx.ip())) {
+                ctx.status(403).result("{\"ok\":false}");
+                return;
+            }
+            JsonNode body = mapper.readTree(ctx.body());
+            Settings old = configManager.getSettings();
+            Ui.WindowConfig oldWin = old.ui().window();
+            Ui.WindowConfig nextWin = new Ui.WindowConfig(
+                    oldWin.title(),
+                    oldWin.width(),
+                    oldWin.height(),
+                    body.path("enableFullscreen").asBoolean(oldWin.enableFullscreen()),
+                    oldWin.enableDevMode()
+            );
+            Ui nextUi = new Ui(
+                    nextWin,
+                    body.path("defaultTheme").asString(old.ui().defaultTheme()),
+                    body.path("maxChatDomMessages").asInt(old.ui().maxChatDomMessages()),
+                    body.path("fontScalePercent").asInt(old.ui().fontScalePercent())
+            );
+            configManager.setSettings(new Settings(nextUi, old.logic(), old.network(), old.storage()));
+            configManager.saveSettingsFile();
+            ctx.result("{\"ok\":true}");
         });
 
         routes.get("/api/themes", ctx -> {
@@ -4127,17 +4298,12 @@ public final class StyleRoutes {
     private static Collection<Map<String, String>> scanThemes(Path defThemesDir, Path modsRootDir, ObjectMapper mapper) {
         Map<String, Map<String, String>> themesMap = new LinkedHashMap<>();
         collectThemesFromDir(defThemesDir, "tl", themesMap, mapper);
-
         if (Files.isDirectory(modsRootDir)) {
             try (var modStream = Files.list(modsRootDir)) {
-                modStream.filter(Files::isDirectory)
-                        .sorted()
-                        .limit(org.maven.core.state.EntityId.MAX_MOD_INDEX)
+                modStream.filter(Files::isDirectory).sorted().limit(org.maven.core.state.EntityId.MAX_MOD_INDEX)
                         .forEach(modDir -> collectThemesFromDir(modDir.resolve(Storage.FRONTEND_REL_THEMES_DIR), "custom", themesMap, mapper));
-            } catch (Exception ignored) {
-            }
+            } catch (Exception ignored) {}
         }
-
         return themesMap.values();
     }
 
@@ -4147,11 +4313,9 @@ public final class StyleRoutes {
             stream.filter(Files::isDirectory).forEach(dir -> {
                 String id = dir.getFileName().toString();
                 if (!Files.exists(dir.resolve("palette.css"))) return;
-
                 String name = id;
                 String category = (id.contains("joke") || id.contains("dojo")) ? "special" : defCategory;
                 String icon = Files.exists(dir.resolve("icon.png")) ? Storage.FRONTEND_WEB_THEMES_URL + id + "/icon.png" : "";
-
                 Path metaFile = dir.resolve("theme.json");
                 if (Files.exists(metaFile)) {
                     try {
@@ -4159,45 +4323,31 @@ public final class StyleRoutes {
                         name = meta.path("name").asString(name);
                         category = meta.path("category").asString(category);
                         icon = meta.path("icon").asString(icon);
-                    } catch (Exception ignored) {
-                    }
+                    } catch (Exception ignored) {}
                 }
                 out.put(id, Map.of("id", id, "name", name, "category", category, "icon", icon));
             });
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) {}
     }
 
     private static void handleAvatarRequest(Context ctx, ConfigManager configManager) throws Exception {
         String customPath = ctx.queryParam("customPath");
         if (customPath != null && !customPath.isBlank()) {
             Path file = Path.of(customPath.trim()).toAbsolutePath().normalize();
-            if (isAllowedImage(file)) {
-                serveImage(ctx, file);
-                return;
-            }
+            if (isAllowedImage(file)) { serveImage(ctx, file); return; }
             ctx.status(404).result("");
             return;
         }
-
         String theme = sanitize(ctx.queryParam("theme"));
         String role = sanitize(ctx.queryParam("role"));
         String slot = sanitize(ctx.queryParam("slot"));
-        if (theme.isEmpty() || role.isEmpty()) {
-            ctx.status(204).result("");
-            return;
-        }
-
+        if (theme.isEmpty() || role.isEmpty()) { ctx.status(204).result(""); return; }
         Path avatarsDir = configManager.getSettings().storage().dirDataDef()
                 .resolve(Storage.FRONTEND_REL_THEMES_DIR).resolve(theme).resolve("avatars").toAbsolutePath().normalize();
-
         if (Files.isDirectory(avatarsDir)) {
             Path found = findAvatar(avatarsDir, "agent_" + role + "_" + slot);
             if (found == null) found = findAvatar(avatarsDir, "agent_" + role);
-            if (found != null) {
-                serveImage(ctx, found);
-                return;
-            }
+            if (found != null) { serveImage(ctx, found); return; }
         }
         ctx.status(204).result("");
     }
@@ -4218,11 +4368,7 @@ public final class StyleRoutes {
 
     private static void serveImage(Context ctx, Path file) throws Exception {
         String lower = file.getFileName().toString().toLowerCase();
-        String mime = lower.endsWith(".svg") ? "image/svg+xml"
-                : lower.endsWith(".webp") ? "image/webp"
-                  : (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) ? "image/jpeg"
-                    : lower.endsWith(".gif") ? "image/gif"
-                      : "image/png";
+        String mime = lower.endsWith(".svg") ? "image/svg+xml" : lower.endsWith(".webp") ? "image/webp" : (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) ? "image/jpeg" : lower.endsWith(".gif") ? "image/gif" : "image/png";
         ctx.contentType(mime).result(Files.readAllBytes(file));
     }
 
@@ -4731,70 +4877,111 @@ public final class TrayManager {
 ```java
 package org.maven.render;
 
+import com.sun.jna.Native;
 import com.sun.jna.Pointer;
 import com.sun.jna.platform.win32.WinDef;
+import com.sun.jna.win32.StdCallLibrary;
+import com.sun.jna.win32.W32APIOptions;
 import io.avaje.webview.Webview;
+import org.maven.config.ConfigManager;
 import org.maven.config.Settings;
 import org.maven.config.section.Storage;
+import org.maven.config.section.Ui;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-/**
- * Windows окно с интерфейсом сервера
- */
 public class Window {
     public static Webview shell;
     private final TrayManager trayManager = new TrayManager();
 
+    private interface User32Spi extends StdCallLibrary {
+        User32Spi INSTANCE = Native.load("user32", User32Spi.class, W32APIOptions.DEFAULT_OPTIONS);
+        boolean SystemParametersInfoW(int uiAction, int uiParam, WinDef.RECT pvParam, int fWinIni);
+    }
 
-    public void open(Settings settings) {
+    public void open(ConfigManager configManager) {
+        Settings settings = configManager.getSettings();
         String title = settings.ui().window().title();
+
+        WinDef.RECT workArea = new WinDef.RECT();
+        User32Spi.INSTANCE.SystemParametersInfoW(0x0030, 0, workArea, 0);
+        int maxW = Math.max(800, workArea.right - workArea.left);
+        int maxH = Math.max(600, workArea.bottom - workArea.top);
+
+        boolean fs = settings.ui().window().enableFullscreen();
+        int initW = fs ? maxW : Math.max(800, Math.min(settings.ui().window().width(), maxW));
+        int initH = fs ? maxH : Math.max(600, Math.min(settings.ui().window().height(), maxH));
 
         shell = Webview.builder()
                 .title(title)
-                .width(settings.ui().window().width())
-                .height(settings.ui().window().height())
+                .width(initW)
+                .height(initH)
                 .enableDeveloperTools(settings.ui().window().enableDevMode())
                 .build();
 
         try {
             Path iconPath = Storage.FRONTEND_FILE_APP_ICON.toAbsolutePath();
-            if (Files.exists(iconPath)) {
-                shell.setIcon(iconPath);
-            }
+            if (Files.exists(iconPath)) shell.setIcon(iconPath);
 
             shell.onCloseRequested(() -> {
-                if (trayManager.isAllowClose()) {
-                    return true;
-                }
+                if (trayManager.isAllowClose()) return true;
                 shell.hideWindow();
                 return false;
+            });
+
+            shell.bind("nativeExitApp", (args) -> { trayManager.requestFullExit(); return "true"; });
+
+            shell.bind("nativeSetFullscreen", (args) -> {
+                boolean nextFs = args != null && args.contains("true");
+                Settings cur = configManager.getSettings();
+                int targetW = nextFs ? maxW : Math.max(800, Math.min(cur.ui().window().width(), maxW));
+                int targetH = nextFs ? maxH : Math.max(600, Math.min(cur.ui().window().height(), maxH));
+                Ui.WindowConfig nextWin = new Ui.WindowConfig(cur.ui().window().title(), cur.ui().window().width(), cur.ui().window().height(), nextFs, cur.ui().window().enableDevMode());
+                configManager.setSettings(new Settings(new Ui(nextWin, cur.ui().defaultTheme(), cur.ui().maxChatDomMessages(), cur.ui().fontScalePercent()), cur.logic(), cur.network(), cur.storage()));
+                configManager.saveSettingsFile();
+                shell.dispatch(() -> shell.setSize(targetW, targetH));
+                return "true";
+            });
+
+            shell.bind("nativeSaveWindowBounds", (args) -> {
+                try {
+                    Settings cur = configManager.getSettings();
+                    if (cur.ui().window().enableFullscreen()) return "ignored";
+                    ObjectMapper mapper = new ObjectMapper();
+                    String clean = args.trim().startsWith("[") ? mapper.readValue(args.trim(), String.class) : args.trim();
+                    JsonNode node = mapper.readTree(clean);
+                    int rawW = node.path("width").asInt(initW);
+                    int rawH = node.path("height").asInt(initH);
+                    int w = Math.max(800, Math.min(rawW, maxW));
+                    int h = Math.max(600, Math.min(rawH, maxH));
+
+                    Ui.WindowConfig nextWin = new Ui.WindowConfig(cur.ui().window().title(), w, h, false, cur.ui().window().enableDevMode());
+                    configManager.setSettings(new Settings(new Ui(nextWin, cur.ui().defaultTheme(), cur.ui().maxChatDomMessages(), cur.ui().fontScalePercent()), cur.logic(), cur.network(), cur.storage()));
+                    configManager.saveSettingsFile();
+                    if (w != rawW || h != rawH) shell.dispatch(() -> shell.setSize(w, h));
+                    return "true";
+                } catch (Exception e) { return "false"; }
             });
 
             shell.bind("nativeLoadSettings", (args) -> {
                 try {
                     Path path = settings.storage().dirClientSettings();
                     return Files.exists(path) ? Files.readString(path) : "{}";
-                } catch (Exception e) {
-                    return "{}";
-                }
+                } catch (Exception e) { return "{}"; }
             });
 
             shell.bind("nativeSaveSettings", (args) -> {
                 try {
                     if (args == null || args.isEmpty()) return "false";
-                    String cleanJson = args.trim();
-                    if (cleanJson.startsWith("[") && cleanJson.endsWith("]")) {
-                        cleanJson = new tools.jackson.databind.ObjectMapper().readValue(cleanJson, String.class);
-                    }
+                    String cleanJson = args.trim().startsWith("[") ? new ObjectMapper().readValue(args.trim(), String.class) : args.trim();
                     Path path = settings.storage().dirClientSettings();
                     if (path.getParent() != null) Files.createDirectories(path.getParent());
                     Files.writeString(path, cleanJson);
                     return "true";
-                } catch (Exception e) {
-                    return "false";
-                }
+                } catch (Exception e) { return "false"; }
             });
 
             shell.dispatch(() -> {
@@ -4803,18 +4990,11 @@ public class Window {
                 trayManager.attach(hwnd, title, Storage.FRONTEND_FILE_APP_ICON.toString());
             });
 
-            String url = "http://localhost:" + settings.network().serverPort() + Storage.FRONTEND_DESKTOP_ENTRY_ROUTE;
-            shell.navigate(url);
+            shell.navigate("http://localhost:" + settings.network().serverPort() + Storage.FRONTEND_DESKTOP_ENTRY_ROUTE);
             shell.run();
         } finally {
             trayManager.dispose();
-            if (shell != null) {
-                try {
-                    shell.close();
-                } catch (Exception ignored) {
-                }
-                shell = null;
-            }
+            if (shell != null) { try { shell.close(); } catch (Exception ignored) {} shell = null; }
         }
     }
 }
