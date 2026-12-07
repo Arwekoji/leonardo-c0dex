@@ -165,6 +165,7 @@ src/main/java/org/maven/util/service/reader/ReaderFile.java
 ```json
 {
   "narrator" : {
+    "autonomous" : true,
     "allowParallel" : false,
     "primary" : {
       "enabled" : true,
@@ -186,6 +187,9 @@ src/main/java/org/maven/util/service/reader/ReaderFile.java
       "customHeaders" : "",
       "localEndpoint" : "http://127.0.0.1:11434",
       "localModel" : "",
+      "turnPrompt" : "",
+      "pulsePrompt" : "",
+      "timeoutSec" : 90,
       "cooldownSec" : 0,
       "maxMessagesBeforeReset" : 0,
       "systemPrompt" : "",
@@ -212,6 +216,9 @@ src/main/java/org/maven/util/service/reader/ReaderFile.java
       "customHeaders" : "",
       "localEndpoint" : "http://127.0.0.1:11434",
       "localModel" : "",
+      "turnPrompt" : "",
+      "pulsePrompt" : "",
+      "timeoutSec" : 90,
       "cooldownSec" : 5,
       "maxMessagesBeforeReset" : 0,
       "systemPrompt" : "",
@@ -219,6 +226,7 @@ src/main/java/org/maven/util/service/reader/ReaderFile.java
     }
   },
   "mechanic" : {
+    "autonomous" : false,
     "allowParallel" : true,
     "primary" : {
       "enabled" : true,
@@ -240,6 +248,9 @@ src/main/java/org/maven/util/service/reader/ReaderFile.java
       "customHeaders" : "",
       "localEndpoint" : "http://127.0.0.1:11434",
       "localModel" : "",
+      "turnPrompt" : "",
+      "pulsePrompt" : "",
+      "timeoutSec" : 90,
       "cooldownSec" : 5,
       "maxMessagesBeforeReset" : 0,
       "systemPrompt" : "",
@@ -266,6 +277,9 @@ src/main/java/org/maven/util/service/reader/ReaderFile.java
       "customHeaders" : "",
       "localEndpoint" : "http://127.0.0.1:11434",
       "localModel" : "",
+      "turnPrompt" : "",
+      "pulsePrompt" : "",
+      "timeoutSec" : 90,
       "cooldownSec" : 5,
       "maxMessagesBeforeReset" : 0,
       "systemPrompt" : "",
@@ -273,6 +287,7 @@ src/main/java/org/maven/util/service/reader/ReaderFile.java
     }
   },
   "director" : {
+    "autonomous" : false,
     "allowParallel" : true,
     "primary" : {
       "enabled" : true,
@@ -294,6 +309,9 @@ src/main/java/org/maven/util/service/reader/ReaderFile.java
       "customHeaders" : "",
       "localEndpoint" : "http://127.0.0.1:11434",
       "localModel" : "",
+      "turnPrompt" : "",
+      "pulsePrompt" : "",
+      "timeoutSec" : 90,
       "cooldownSec" : 5,
       "maxMessagesBeforeReset" : 0,
       "systemPrompt" : "",
@@ -319,6 +337,9 @@ src/main/java/org/maven/util/service/reader/ReaderFile.java
       "customHeaders" : "",
       "localEndpoint" : "http://127.0.0.1:11434",
       "localModel" : "",
+      "turnPrompt" : "",
+      "pulsePrompt" : "",
+      "timeoutSec" : 90,
       "cooldownSec" : 5,
       "maxMessagesBeforeReset" : 0,
       "systemPrompt" : "",
@@ -326,6 +347,7 @@ src/main/java/org/maven/util/service/reader/ReaderFile.java
     }
   },
   "critic" : {
+    "autonomous" : false,
     "allowParallel" : true,
     "primary" : {
       "enabled" : true,
@@ -347,6 +369,9 @@ src/main/java/org/maven/util/service/reader/ReaderFile.java
       "customHeaders" : "",
       "localEndpoint" : "http://127.0.0.1:11434",
       "localModel" : "",
+      "turnPrompt" : "",
+      "pulsePrompt" : "",
+      "timeoutSec" : 90,
       "cooldownSec" : 5,
       "maxMessagesBeforeReset" : 0,
       "systemPrompt" : "",
@@ -372,6 +397,9 @@ src/main/java/org/maven/util/service/reader/ReaderFile.java
       "customHeaders" : "",
       "localEndpoint" : "http://127.0.0.1:11434",
       "localModel" : "",
+      "turnPrompt" : "",
+      "pulsePrompt" : "",
+      "timeoutSec" : 90,
       "cooldownSec" : 5,
       "maxMessagesBeforeReset" : 0,
       "systemPrompt" : "",
@@ -411,7 +439,10 @@ src/main/java/org/maven/util/service/reader/ReaderFile.java
   },
   "logic" : {
     "browserLaunchAttempts" : 6,
-    "browserLaunchIntervalMs" : 1200
+    "browserLaunchIntervalMs" : 1200,
+    "cdpConnectTimeoutMs" : 5000,
+    "cdpEvalTimeoutMs" : 25000,
+    "cdpMaxPollSeconds" : 90
   },
   "network" : {
     "serverPort" : 8080,
@@ -448,15 +479,8 @@ src/main/java/org/maven/util/service/reader/ReaderFile.java
 ## File: `configs/trusted_tokens.json`
 ```json
 [
-  "af7ed906-8569-4876-b318-f9c3b203d20e",
   "03d7b489-d14c-4283-b772-43eb0a178a16",
-  "3873ca26-11f8-4b76-9646-ce0e2b7a7520",
-  "d6af9802-f7ec-40f1-b286-255af144826c",
-  "c6b0b73c-de58-49c7-8274-24126a7b8725",
-  "c64b0473-c6f4-4c48-9004-b243d1406bea",
-  "a83ba2de-e6b8-4496-b8cc-ce5889103c61",
-  "1f78b729-a0e7-4aba-abf8-300ab505cb06",
-  "d6829a7b-56e0-4d18-997d-6493bc81a55b"
+  "af7ed906-8569-4876-b318-f9c3b203d20e"
 ]
 ```
 
@@ -959,28 +983,37 @@ public record Settings(
 package org.maven.config.section;
 
 /**
- * Запись настроек логики, в т.ч. агентов
- *
- * @param browserLaunchAttempts   Число попыток опроса порта CDP после запуска браузера
- * @param browserLaunchIntervalMs Интервал между попытками опроса в миллисекундах
+ * Запись настроек логики и таймаутов взаимодействия с ИИ-агентами
  */
-public record Logic(int browserLaunchAttempts, int browserLaunchIntervalMs) {
-    // ======================== DEFAULT CONSTANTS ========================
+public record Logic(
+        int browserLaunchAttempts,
+        int browserLaunchIntervalMs,
+        int cdpConnectTimeoutMs,
+        int cdpEvalTimeoutMs,
+        int cdpMaxPollSeconds
+) {
     public static final int DEFAULT_BROWSER_LAUNCH_ATTEMPTS = 6;
     public static final int DEFAULT_BROWSER_LAUNCH_INTERVAL_MS = 1200;
-    // ===================================================================
+    public static final int DEFAULT_CDP_CONNECT_TIMEOUT_MS = 5000;
+    public static final int DEFAULT_CDP_EVAL_TIMEOUT_MS = 25000;
+    public static final int DEFAULT_CDP_MAX_POLL_SECONDS = 90;
 
     public Logic {
-        if (browserLaunchAttempts <= 0 || browserLaunchAttempts > 30) {
-            browserLaunchAttempts = DEFAULT_BROWSER_LAUNCH_ATTEMPTS;
-        }
-        if (browserLaunchIntervalMs < 200 || browserLaunchIntervalMs > 10000) {
-            browserLaunchIntervalMs = DEFAULT_BROWSER_LAUNCH_INTERVAL_MS;
-        }
+        if (browserLaunchAttempts <= 0 || browserLaunchAttempts > 30) browserLaunchAttempts = DEFAULT_BROWSER_LAUNCH_ATTEMPTS;
+        if (browserLaunchIntervalMs < 200 || browserLaunchIntervalMs > 10000) browserLaunchIntervalMs = DEFAULT_BROWSER_LAUNCH_INTERVAL_MS;
+        if (cdpConnectTimeoutMs < 1000 || cdpConnectTimeoutMs > 30000) cdpConnectTimeoutMs = DEFAULT_CDP_CONNECT_TIMEOUT_MS;
+        if (cdpEvalTimeoutMs < 3000 || cdpEvalTimeoutMs > 120000) cdpEvalTimeoutMs = DEFAULT_CDP_EVAL_TIMEOUT_MS;
+        if (cdpMaxPollSeconds < 10 || cdpMaxPollSeconds > 300) cdpMaxPollSeconds = DEFAULT_CDP_MAX_POLL_SECONDS;
     }
 
     public static Logic defaults() {
-        return new Logic(DEFAULT_BROWSER_LAUNCH_ATTEMPTS, DEFAULT_BROWSER_LAUNCH_INTERVAL_MS);
+        return new Logic(
+                DEFAULT_BROWSER_LAUNCH_ATTEMPTS,
+                DEFAULT_BROWSER_LAUNCH_INTERVAL_MS,
+                DEFAULT_CDP_CONNECT_TIMEOUT_MS,
+                DEFAULT_CDP_EVAL_TIMEOUT_MS,
+                DEFAULT_CDP_MAX_POLL_SECONDS
+        );
     }
 }
 
@@ -1143,7 +1176,7 @@ public record Ui(WindowConfig window, String defaultTheme, int maxChatDomMessage
     }
 
     public record WindowConfig(String title, int width, int height, boolean enableFullscreen, boolean enableDevMode) {
-        public static final String DEFAULT_TITLE = "Leonardo Codex";
+        public static final String DEFAULT_TITLE = "Leonardo C0dex";
         public static final int DEFAULT_MIN_WIDTH = 800;
         public static final int DEFAULT_MIN_HEIGHT = 600;
         public static final boolean DEFAULT_FULLSCREEN = true;
@@ -1620,6 +1653,7 @@ public class BridgeHttpApi implements Bridge {
 ```java
 package org.maven.network.agents.bridges.browser;
 
+import org.maven.config.section.Logic;
 import org.maven.config.section.Storage;
 import org.maven.network.Metrics;
 import org.maven.network.agents.bridges.Bridge;
@@ -1641,15 +1675,35 @@ import java.util.concurrent.atomic.AtomicInteger;
  * Мост управления внешней вкладкой браузера по спецификации DOM-драйвера
  */
 public class BridgeBrowserTab implements Bridge {
-    private final HttpClient httpClient = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
+    private static final int POLL_INTERVAL_MS = 1000;
+    private static final int STABLE_TICKS_REQUIRED = 2;
+    private static final int INJECT_SUBMIT_DELAY_MS = 250;
+    private static final int CHAT_RESET_DELAY_MS = 1200;
+
+    private final HttpClient httpClient;
     private final ObjectMapper mapper;
     private final Path modsRootDir;
+    private final Logic logicCfg;
     private final AtomicInteger cmdSeq = new AtomicInteger(1);
 
     private record MatchedTab(String wsUrl, String url, DriverRegistry.DriverSpec driver) {}
 
-    public BridgeBrowserTab(ObjectMapper mapper) { this(mapper, Storage.DEFAULT_DATA_MOD); }
-    public BridgeBrowserTab(ObjectMapper mapper, Path modsRootDir) { this.mapper = mapper; this.modsRootDir = modsRootDir; }
+    public BridgeBrowserTab(ObjectMapper mapper) {
+        this(mapper, Storage.DEFAULT_DATA_MOD, Logic.defaults());
+    }
+
+    public BridgeBrowserTab(ObjectMapper mapper, Path modsRootDir) {
+        this(mapper, modsRootDir, Logic.defaults());
+    }
+
+    public BridgeBrowserTab(ObjectMapper mapper, Path modsRootDir, Logic logicCfg) {
+        this.mapper = mapper;
+        this.modsRootDir = modsRootDir;
+        this.logicCfg = logicCfg != null ? logicCfg : Logic.defaults();
+        this.httpClient = HttpClient.newBuilder()
+                .connectTimeout(Duration.ofMillis(this.logicCfg.cdpConnectTimeoutMs()))
+                .build();
+    }
 
     @Override
     public boolean isReady(Map<String, Object> cfg) { return resolveTabAndDriver(cfg) != null; }
@@ -1681,7 +1735,7 @@ public class BridgeBrowserTab implements Bridge {
         try {
             if (prompt.resetChat() && !drv.newChatButtonSelector().isBlank()) {
                 String resetJs = "(() => { const b = document.querySelector(" + mapper.writeValueAsString(drv.newChatButtonSelector()) + "); if (b) { b.click(); return 'RESET'; } return 'NO'; })()";
-                if ("RESET".equals(evalCdp(wsUrl, resetJs))) Thread.sleep(1200);
+                if ("RESET".equals(evalCdp(wsUrl, resetJs))) Thread.sleep(CHAT_RESET_DELAY_MS);
             }
 
             String payloadText = prompt.buildMergedMessage();
@@ -1708,30 +1762,31 @@ public class BridgeBrowserTab implements Bridge {
                         const btn = btns[btns.length - 1];
                         if (btn) btn.click();
                         else el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true }));
-                      }, 250);
+                      }, %d);
                       return 'SENT';
                     })()
-                    """.formatted(mapper.writeValueAsString(drv.inputSelector()), escText, escText, escText, mapper.writeValueAsString(drv.sendButtonSelector()));
+                    """.formatted(mapper.writeValueAsString(drv.inputSelector()), escText, escText, escText, mapper.writeValueAsString(drv.sendButtonSelector()), INJECT_SUBMIT_DELAY_MS);
 
             String extractJs = DomScripts.buildExtractLastJs(drv, mapper);
             String baselineDom = evalCdp(wsUrl, extractJs);
 
             if ("NO_INPUT".equals(evalCdp(wsUrl, injectJs))) {
-                return Reply.failure("DOM_MISSING", "Поле ввода не найдено [" + drv.tag() + "]", (System.nanoTime() - startNs) / 1_000_000L);
+                return Reply.failure("DOM_MISSING", "Поле ввода не найдено [" + drv.tag() + "]", elapsedMs(startNs));
             }
 
             String prevText = "";
             int stableTicks = 0;
-            for (int i = 0; i < 90; i++) {
-                Thread.sleep(1000);
+            int maxIterations = logicCfg.cdpMaxPollSeconds();
+            for (int i = 0; i < maxIterations; i++) {
+                Thread.sleep(POLL_INTERVAL_MS);
                 String currentRaw = evalCdp(wsUrl, extractJs);
                 String current = (currentRaw == null || currentRaw.equals(baselineDom)) ? "" : currentRaw.trim();
                 int pPos = current.lastIndexOf(payloadText.trim());
                 if (pPos >= 0) current = current.substring(pPos + payloadText.trim().length()).trim();
 
                 if (!current.isBlank() && current.equals(prevText)) {
-                    if (++stableTicks >= 2) {
-                        long ms = (System.nanoTime() - startNs) / 1_000_000L;
+                    if (++stableTicks >= STABLE_TICKS_REQUIRED) {
+                        long ms = elapsedMs(startNs);
                         Metrics.recordAiTurn(ms);
                         return Reply.success(current, ms);
                     }
@@ -1740,11 +1795,19 @@ public class BridgeBrowserTab implements Bridge {
                     stableTicks = 0;
                 }
             }
-            long ms = (System.nanoTime() - startNs) / 1_000_000L;
+            long ms = elapsedMs(startNs);
             return prevText.isBlank() ? Reply.failure("TIMEOUT", "Таймаут [" + drv.tag() + "]", ms) : Reply.success(prevText, ms);
         } catch (Exception e) {
-            return Reply.failure("CDP_ERROR", e.getMessage(), (System.nanoTime() - startNs) / 1_000_000L);
+            Throwable cause = e.getCause() != null ? e.getCause() : e;
+            String reason = cause.getMessage() != null && !cause.getMessage().isBlank()
+                    ? cause.getMessage()
+                    : cause.getClass().getSimpleName() + " (вкладка не ответила вовремя)";
+            return Reply.failure("CDP_ERROR", reason, elapsedMs(startNs));
         }
+    }
+
+    private long elapsedMs(long startNs) {
+        return (System.nanoTime() - startNs) / 1_000_000L;
     }
 
     @SuppressWarnings("unchecked")
@@ -1772,7 +1835,10 @@ public class BridgeBrowserTab implements Bridge {
         int id = cmdSeq.getAndIncrement();
         CompletableFuture<String> res = new CompletableFuture<>();
         StringBuilder buf = new StringBuilder();
-        WebSocket ws = httpClient.newWebSocketBuilder().connectTimeout(Duration.ofSeconds(4))
+        long timeoutMs = logicCfg.cdpEvalTimeoutMs();
+
+        WebSocket ws = httpClient.newWebSocketBuilder()
+                .connectTimeout(Duration.ofMillis(logicCfg.cdpConnectTimeoutMs()))
                 .buildAsync(URI.create(wsUrl), new WebSocket.Listener() {
                     @Override
                     public CompletionStage<?> onText(WebSocket webSocket, CharSequence data, boolean last) {
@@ -1780,22 +1846,38 @@ public class BridgeBrowserTab implements Bridge {
                         if (last) {
                             try {
                                 JsonNode root = mapper.readTree(buf.toString());
-                                if (root.path("id").asInt() == id) res.complete(root.path("result").path("result").path("value").asString(""));
+                                if (root.path("id").asInt() == id) {
+                                    res.complete(root.path("result").path("result").path("value").asString(""));
+                                }
                             } catch (Exception e) { res.completeExceptionally(e); }
                             buf.setLength(0);
                         }
                         webSocket.request(1);
                         return null;
                     }
-                }).get(5, TimeUnit.SECONDS);
+
+                    @Override
+                    public void onError(WebSocket webSocket, Throwable error) {
+                        res.completeExceptionally(error);
+                    }
+
+                    @Override
+                    public CompletionStage<?> onClose(WebSocket webSocket, int statusCode, String reason) {
+                        if (!res.isDone()) res.completeExceptionally(new IllegalStateException("CDP WebSocket закрыт (" + statusCode + ")"));
+                        return null;
+                    }
+                }).get(timeoutMs, TimeUnit.MILLISECONDS);
         try {
-            ws.sendText(mapper.writeValueAsString(Map.of("id", id, "method", "Runtime.evaluate", "params", Map.of("expression", jsExpression, "returnByValue", true))), true).get(3, TimeUnit.SECONDS);
-            return res.get(8, TimeUnit.SECONDS);
+            ws.sendText(mapper.writeValueAsString(Map.of("id", id, "method", "Runtime.evaluate", "params", Map.of("expression", jsExpression, "returnByValue", true))), true)
+                    .get(timeoutMs, TimeUnit.MILLISECONDS);
+            return res.get(timeoutMs, TimeUnit.MILLISECONDS);
         } finally {
             ws.sendClose(WebSocket.NORMAL_CLOSURE, "done");
         }
     }
 }
+
+
 
 ```
 
@@ -2500,12 +2582,10 @@ public class AgentRouter {
         boolean injectFirst = !Boolean.FALSE.equals(cfg.get("injectPromptOnFirstMsg"));
 
         String effectiveUserMsg = userMessage;
-        if ("narrator".equals(roleId)) {
-            boolean isPulse = userMessage.contains("[WORLD PULSE]");
-            String extra = isPulse ? pulsePrompt : turnPrompt;
-            if (!extra.isBlank()) {
-                effectiveUserMsg = "[NARRATOR DIRECTIVE]\n" + extra + "\n\n" + userMessage;
-            }
+        boolean isPulse = userMessage.contains("[WORLD PULSE]");
+        String extra = ("narrator".equals(roleId) && isPulse) ? pulsePrompt : turnPrompt;
+        if (!extra.isBlank()) {
+            effectiveUserMsg = "[" + roleId.toUpperCase() + " DIRECTIVE]\n" + extra + "\n\n" + userMessage;
         }
 
         cooldownTimer.awaitReady(slotKey, cooldownSec);
@@ -2699,7 +2779,11 @@ public class TurnCoordinator {
         this.world = world;
         this.mapper = mapper;
         this.agentsPath = configManager.getSettings().storage().dirAgents();
-        this.browserBridge = new BridgeBrowserTab(mapper, configManager.getSettings().storage().dirDataMod());
+        this.browserBridge = new BridgeBrowserTab(
+                mapper,
+                configManager.getSettings().storage().dirDataMod(),
+                configManager.getSettings().logic()
+        );
 
         this.bridges = Map.of(
                 "API", new BridgeHttpApi(mapper),
@@ -2747,6 +2831,10 @@ public class TurnCoordinator {
                 String avatar = primary != null && primary.get("customAvatar") != null ? primary.get("customAvatar").toString().trim() : "";
                 String color = primary != null && primary.get("accentColor") != null ? primary.get("accentColor").toString().trim() : "";
 
+                int slowAfterSec = 90;
+                if (primary != null && primary.get("timeoutSec") instanceof Number n) slowAfterSec = Math.max(1, n.intValue());
+                else if (fallback != null && fallback.get("timeoutSec") instanceof Number n) slowAfterSec = Math.max(1, n.intValue());
+
                 boolean ready = isChannelReady(primary) || (fallback != null && Boolean.TRUE.equals(fallback.get("enabled")) && isChannelReady(fallback));
                 String state = liveStates.getOrDefault(roleId, "IDLE");
                 String detail = liveDetails.getOrDefault(roleId, "");
@@ -2766,6 +2854,8 @@ public class TurnCoordinator {
                 item.put("state", state);
                 item.put("detail", detail);
                 item.put("afterName", afterName);
+                item.put("autonomous", autonomous);
+                item.put("slowAfterSec", slowAfterSec);
                 list.add(item);
             }
         } catch (Exception ignored) {}
@@ -4316,6 +4406,8 @@ public final class StyleRoutes {
                 String name = id;
                 String category = (id.contains("joke") || id.contains("dojo")) ? "special" : defCategory;
                 String icon = Files.exists(dir.resolve("icon.png")) ? Storage.FRONTEND_WEB_THEMES_URL + id + "/icon.png" : "";
+                String sprite = Files.exists(dir.resolve("sprite.png")) ? Storage.FRONTEND_WEB_THEMES_URL + id + "/sprite.png" : "🛒";
+                String errorSprite = Files.exists(dir.resolve("sprite_error.png")) ? Storage.FRONTEND_WEB_THEMES_URL + id + "/sprite_error.png" : "💀";
                 Path metaFile = dir.resolve("theme.json");
                 if (Files.exists(metaFile)) {
                     try {
@@ -4323,12 +4415,15 @@ public final class StyleRoutes {
                         name = meta.path("name").asString(name);
                         category = meta.path("category").asString(category);
                         icon = meta.path("icon").asString(icon);
+                        sprite = meta.path("sprite").asString(sprite);
+                        errorSprite = meta.path("errorSprite").asString(errorSprite);
                     } catch (Exception ignored) {}
                 }
-                out.put(id, Map.of("id", id, "name", name, "category", category, "icon", icon));
+                out.put(id, Map.of("id", id, "name", name, "category", category, "icon", icon, "sprite", sprite, "errorSprite", errorSprite));
             });
         } catch (Exception ignored) {}
     }
+
 
     private static void handleAvatarRequest(Context ctx, ConfigManager configManager) throws Exception {
         String customPath = ctx.queryParam("customPath");
@@ -4897,9 +4992,26 @@ public class Window {
     public static Webview shell;
     private final TrayManager trayManager = new TrayManager();
 
-    private interface User32Spi extends StdCallLibrary {
-        User32Spi INSTANCE = Native.load("user32", User32Spi.class, W32APIOptions.DEFAULT_OPTIONS);
+    private interface User32Ex extends StdCallLibrary {
+        User32Ex INSTANCE = Native.load("user32", User32Ex.class, W32APIOptions.DEFAULT_OPTIONS);
         boolean SystemParametersInfoW(int uiAction, int uiParam, WinDef.RECT pvParam, int fWinIni);
+        int GetDpiForWindow(WinDef.HWND hwnd);
+        boolean SetWindowPos(WinDef.HWND hWnd, WinDef.HWND hWndInsertAfter, int X, int Y, int cx, int cy, int uFlags);
+    }
+
+    private void applyWorkAreaBounds(WinDef.HWND hwnd, WinDef.RECT workArea, boolean fs, int customW, int customH) {
+        if (hwnd == null) return;
+        int dpi = User32Ex.INSTANCE.GetDpiForWindow(hwnd);
+        double scale = dpi > 0 ? (dpi / 96.0) : 1.0;
+
+        int physMaxW = workArea.right - workArea.left;
+        int physMaxH = workArea.bottom - workArea.top;
+        int targetW = fs ? physMaxW : Math.min((int) Math.round(customW * scale), physMaxW);
+        int targetH = fs ? physMaxH : Math.min((int) Math.round(customH * scale), physMaxH);
+        int targetX = fs ? workArea.left : workArea.left + Math.max(0, (physMaxW - targetW) / 2);
+        int targetY = fs ? workArea.top : workArea.top + Math.max(0, (physMaxH - targetH) / 2);
+
+        User32Ex.INSTANCE.SetWindowPos(hwnd, null, targetX, targetY, targetW, targetH, 0x0004 | 0x0040);
     }
 
     public void open(ConfigManager configManager) {
@@ -4907,7 +5019,7 @@ public class Window {
         String title = settings.ui().window().title();
 
         WinDef.RECT workArea = new WinDef.RECT();
-        User32Spi.INSTANCE.SystemParametersInfoW(0x0030, 0, workArea, 0);
+        User32Ex.INSTANCE.SystemParametersInfoW(0x0030, 0, workArea, 0);
         int maxW = Math.max(800, workArea.right - workArea.left);
         int maxH = Math.max(600, workArea.bottom - workArea.top);
 
@@ -4921,6 +5033,8 @@ public class Window {
                 .height(initH)
                 .enableDeveloperTools(settings.ui().window().enableDevMode())
                 .build();
+
+        final WinDef.HWND[] hwndRef = new WinDef.HWND[1];
 
         try {
             Path iconPath = Storage.FRONTEND_FILE_APP_ICON.toAbsolutePath();
@@ -4937,12 +5051,10 @@ public class Window {
             shell.bind("nativeSetFullscreen", (args) -> {
                 boolean nextFs = args != null && args.contains("true");
                 Settings cur = configManager.getSettings();
-                int targetW = nextFs ? maxW : Math.max(800, Math.min(cur.ui().window().width(), maxW));
-                int targetH = nextFs ? maxH : Math.max(600, Math.min(cur.ui().window().height(), maxH));
                 Ui.WindowConfig nextWin = new Ui.WindowConfig(cur.ui().window().title(), cur.ui().window().width(), cur.ui().window().height(), nextFs, cur.ui().window().enableDevMode());
                 configManager.setSettings(new Settings(new Ui(nextWin, cur.ui().defaultTheme(), cur.ui().maxChatDomMessages(), cur.ui().fontScalePercent()), cur.logic(), cur.network(), cur.storage()));
                 configManager.saveSettingsFile();
-                shell.dispatch(() -> shell.setSize(targetW, targetH));
+                shell.dispatch(() -> applyWorkAreaBounds(hwndRef[0], workArea, nextFs, nextWin.width(), nextWin.height()));
                 return "true";
             });
 
@@ -4986,8 +5098,9 @@ public class Window {
 
             shell.dispatch(() -> {
                 long rawPtr = shell.nativeWindowPointer().address();
-                WinDef.HWND hwnd = new WinDef.HWND(Pointer.createConstant(rawPtr));
-                trayManager.attach(hwnd, title, Storage.FRONTEND_FILE_APP_ICON.toString());
+                hwndRef[0] = new WinDef.HWND(Pointer.createConstant(rawPtr));
+                trayManager.attach(hwndRef[0], title, Storage.FRONTEND_FILE_APP_ICON.toString());
+                applyWorkAreaBounds(hwndRef[0], workArea, fs, initW, initH);
             });
 
             shell.navigate("http://localhost:" + settings.network().serverPort() + Storage.FRONTEND_DESKTOP_ENTRY_ROUTE);

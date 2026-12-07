@@ -949,7 +949,7 @@ IP (Локальный / Внешний): ${localVal} / ${extVal}
  */
 const ThemeLoader = (() => {
     const FALLBACK_THEMES = [
-        { id: 'tl03-medieval', name: 'Кодекс Леонардо (TL3)', category: 'tl', icon: '' },
+        { id: 'tl03-medieval', name: 'Leonardo C0dex (TL3)', category: 'tl', icon: '' },
         { id: 'dojo-joke', name: 'TMNT Dojo (Joke)', category: 'special', icon: '' }
     ];
 
@@ -979,12 +979,13 @@ const ThemeLoader = (() => {
         document.documentElement.setAttribute('data-theme', isDojo ? 'tmnt-dojo' : themeId);
 
         const titleEl = document.getElementById('appTitle');
-        if (titleEl) titleEl.textContent = isDojo ? 'DOJO SCROLL' : 'CODEX LE0NARDO';
+        if (titleEl) titleEl.textContent = isDojo ? 'DOJO SCROLL' : 'LEONARDO C0DEX';
     }
 
     function applyFontScale(pct) {
         const clamped = Math.max(80, Math.min(150, Number(pct) || 100));
-        document.documentElement.style.zoom = (clamped / 100).toFixed(2);
+        document.documentElement.style.zoom = '';
+        document.documentElement.style.fontSize = clamped + '%';
     }
 
     function commitTheme(themeId) {
@@ -1047,7 +1048,7 @@ body {
 
 .sec-title {
     font-family: var(--font-serif);
-    font-size: 11.5px;
+    font-size: 0.72rem;
     font-weight: bold;
     text-transform: uppercase;
     letter-spacing: 0.7px;
@@ -1060,7 +1061,7 @@ body {
 }
 
 .empty-placeholder {
-    font-size: 11.5px;
+    font-size: 0.72rem;
     color: var(--ink-muted);
     font-style: italic;
     text-align: center;
@@ -1082,7 +1083,7 @@ body {
     background: var(--bg-panel-alt);
     border: 1px solid var(--border-ink);
     border-radius: 3px;
-    font-size: 12px;
+    font-size: 0.75rem;
     color: var(--ink-main);
     outline: none;
 }
@@ -1095,7 +1096,7 @@ body {
     border-radius: var(--radius-panel);
     padding: 0 12px;
     font-family: var(--font-ui);
-    font-size: 13.5px;
+    font-size: 0.85rem;
     color: var(--ink-main);
     outline: none;
 }
@@ -1105,7 +1106,7 @@ body {
     border: var(--border-heavy);
     border-radius: var(--radius-panel);
     padding: 5px 10px;
-    font-size: 11px;
+    font-size: 0.7rem;
     font-weight: 600;
     color: var(--ink-main);
     cursor: pointer;
@@ -1124,7 +1125,7 @@ body {
     border: none;
     border-radius: var(--radius-panel);
     font-weight: bold;
-    font-size: 12.5px;
+    font-size: 0.78rem;
     cursor: pointer;
 }
 
@@ -1632,7 +1633,27 @@ header {
 
 .crown-btn.crown-center.active { background: var(--col-sensei); color: #fff; }
 
-/* RIGHT PACING CONTROLS */
+.brand-spacer { min-width: 210px; }
+
+.canvas-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 84px;
+    background: var(--bg-panel);
+    border-bottom: var(--border-heavy);
+    z-index: 15;
+    display: none;
+    flex-direction: column;
+}
+
+.canvas-overlay.visible { display: flex; }
+
+.center-col.overlay-active .narrator-presence-bar {
+    display: none !important;
+}
+
 .top-controls { display: flex; align-items: center; gap: 8px; }
 
 .pacing-group {
@@ -1724,18 +1745,6 @@ main {
 
 .center-col.drawer-open { grid-template-rows: 1fr 1fr auto auto; }
 
-.canvas-overlay {
-    position: absolute;
-    inset: 0 0 84px 0;
-    background: var(--bg-panel);
-    border-bottom: var(--border-heavy);
-    z-index: 15;
-    display: none;
-    flex-direction: column;
-}
-
-.canvas-overlay.visible { display: flex; }
-
 .overlay-header {
     padding: 8px 14px;
     background: var(--bg-panel-alt);
@@ -1797,20 +1806,6 @@ main {
  * Тонкая оболочка Desktop: загрузка зон (pages/) и склейка виджетов.
  */
 document.addEventListener('DOMContentLoaded', async () => {
-    async function mountHtml(selector, url) {
-        const el = document.querySelector(selector);
-        if (!el) return;
-        const resp = await fetch(url, { cache: 'no-store' });
-        if (resp.ok) el.innerHTML = await resp.text();
-    }
-
-    await Promise.all([
-        mountHtml('#leftPanel', '/pages/left/character-sheet/character.html'),
-        mountHtml('#chatMount', '/pages/central/chat/chat.html'),
-        mountHtml('#rightPanel', '/pages/right/dice-tray/dice-tray.html'),
-        mountHtml('#sideDockWrap', '/pages/shifter/search/dock.html')
-    ]);
-
     const OVERLAY_CONFIG = {
         campaigns: { title: '🗂 Кампании и сохранения', url: '/pages/central/campaigns/campaigns.html' },
         codex:     { title: '📚 Кодекс и архив мира',   url: '/pages/central/codex/codex.html' },
@@ -1825,9 +1820,25 @@ document.addEventListener('DOMContentLoaded', async () => {
     const overlayContent = document.getElementById('overlayContent');
     const drawerArrow = document.getElementById('drawerArrow');
     const crownBtns = document.querySelectorAll('.crown-btn');
+
     let activeOverlayKey = null;
     let overlayCleanupFns = [];
     let wasDrawerOpenBeforeOverlay = false;
+
+    async function mountHtml(selector, url) {
+        const el = document.querySelector(selector);
+        if (!el) return;
+        const resp = await fetch(url, { cache: 'no-store' });
+        if (resp.ok) el.innerHTML = await resp.text();
+    }
+
+    function syncOverlayBounds() {
+        const band = document.getElementById('statusBand');
+        if (!centerCol || !canvasOverlay || !band) return;
+        const cRect = centerCol.getBoundingClientRect();
+        const bRect = band.getBoundingClientRect();
+        canvasOverlay.style.bottom = Math.max(0, Math.round(cRect.bottom - bRect.top)) + 'px';
+    }
 
     function setAgentDrawerOpen(isOpen) {
         centerCol?.classList.toggle('drawer-open', isOpen);
@@ -1838,6 +1849,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         overlayCleanupFns.forEach(fn => { try { fn(); } catch (_) {} });
         overlayCleanupFns = [];
         canvasOverlay.classList.remove('visible');
+        centerCol?.classList.remove('overlay-active');
         crownBtns.forEach(b => b.classList.remove('active'));
         activeOverlayKey = null;
         if (restoreDrawer && wasDrawerOpenBeforeOverlay) {
@@ -1862,6 +1874,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         crownBtns.forEach(b => b.classList.toggle('active', b.dataset.overlay === key));
         overlayTitle.textContent = cfg.title;
         overlayContent.innerHTML = '<div class="empty-placeholder">Загрузка...</div>';
+        centerCol?.classList.add('overlay-active');
+        syncOverlayBounds();
         canvasOverlay.classList.add('visible');
 
         try {
@@ -1874,143 +1888,149 @@ document.addEventListener('DOMContentLoaded', async () => {
                 if (typeof SettingsNetWidget !== 'undefined')   overlayCleanupFns.push(await SettingsNetWidget.mount(overlayContent));
                 if (typeof SettingsAgentsWidget !== 'undefined') overlayCleanupFns.push(await SettingsAgentsWidget.mount(overlayContent));
             }
+            syncOverlayBounds();
         } catch (err) {
             overlayContent.innerHTML = `<div class="empty-placeholder">Ошибка загрузки (${err.message})</div>`;
         }
     }
+    function bindNavigationAndPanels() {
+        crownBtns.forEach(btn => btn.addEventListener('click', () => openOverlay(btn.dataset.overlay)));
 
-    crownBtns.forEach(btn => btn.addEventListener('click', () => openOverlay(btn.dataset.overlay)));
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                if (ChatHistory.hasPinnedTooltip()) ChatHistory.unpinTooltip();
+                else if (activeOverlayKey) closeOverlay(true);
+            }
+        });
 
-    document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') {
-            if (ChatHistory.hasPinnedTooltip()) ChatHistory.unpinTooltip();
-            else if (activeOverlayKey) closeOverlay(true);
-        }
-    });
-
-    document.querySelectorAll('.panel-tabs').forEach(bar => {
-        bar.querySelectorAll('.tab-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const panel = bar.closest('.side-col');
-                bar.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-                panel.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
-                btn.classList.add('active');
-                document.getElementById(btn.dataset.tab)?.classList.add('active');
+        document.querySelectorAll('.panel-tabs').forEach(bar => {
+            bar.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const panel = bar.closest('.side-col');
+                    bar.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                    panel.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+                    btn.classList.add('active');
+                    document.getElementById(btn.dataset.tab)?.classList.add('active');
+                });
             });
         });
-    });
 
-    const dockWrap = document.getElementById('sideDockWrap');
-    const dockHandle = document.getElementById('btnToggleDock');
-    dockHandle?.addEventListener('click', () => {
-        const open = dockWrap.classList.toggle('open');
-        dockHandle.textContent = open ? '▶' : '◀';
-    });
-
-    document.getElementById('btnThemeSwitch')?.addEventListener('click', () => {
-        const list = DataStore.state.themes;
-        if (!list || list.length === 0) return;
-        const idx = list.findIndex(t => t.id === DataStore.state.activeThemeId);
-        ThemeLoader.commitTheme(list[(idx + 1) % list.length].id);
-    });
-
-    document.getElementById('hankoSeal')?.addEventListener('click', () => {
-        if (typeof window.nativeExitApp === 'function') window.nativeExitApp();
-    });
-
-    let resizeTimer = null;
-    window.addEventListener('resize', () => {
-        clearTimeout(resizeTimer);
-        resizeTimer = setTimeout(() => {
-            if (typeof window.nativeSaveWindowBounds === 'function') {
-                window.nativeSaveWindowBounds(JSON.stringify({ width: window.outerWidth, height: window.outerHeight }));
-            }
-        }, 500);
-    });
-
-    document.querySelectorAll('.pacing-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-            document.querySelectorAll('.pacing-btn').forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
-            CoreActions.setPacing(btn.dataset.mode);
+        const dockWrap = document.getElementById('sideDockWrap');
+        const dockHandle = document.getElementById('btnToggleDock');
+        dockHandle?.addEventListener('click', () => {
+            const open = dockWrap.classList.toggle('open');
+            dockHandle.textContent = open ? '▶' : '◀';
         });
-    });
-    document.getElementById('btnWorldPulse')?.addEventListener('click', () => CoreActions.sendWorldPulse());
 
-    document.getElementById('statusBand')?.addEventListener('click', () => {
-        if (activeOverlayKey) return;
-        const open = centerCol?.classList.toggle('drawer-open');
-        if (drawerArrow) drawerArrow.textContent = open ? '▼ Лог агентов' : '▲ Лог агентов';
-    });
+        document.getElementById('btnThemeSwitch')?.addEventListener('click', () => {
+            const list = DataStore.state.themes;
+            if (!list || list.length === 0) return;
+            const idx = list.findIndex(t => t.id === DataStore.state.activeThemeId);
+            ThemeLoader.commitTheme(list[(idx + 1) % list.length].id);
+        });
 
-    const userInput = document.getElementById('userInput');
-    const autoResizeInput = () => {
-        if (!userInput) return;
-        userInput.style.height = 'auto';
-        userInput.style.height = Math.min(userInput.scrollHeight, 120) + 'px';
-    };
-    userInput?.addEventListener('input', autoResizeInput);
+        document.getElementById('hankoSeal')?.addEventListener('click', () => {
+            if (typeof window.nativeExitApp === 'function') window.nativeExitApp();
+        });
 
-    const sendTurn = () => {
-        const sendBtn = document.getElementById('sendBtn');
-        if (sendBtn?.disabled) return;
-        const mode = ChatStatusController.getSelectedMode();
-        CoreActions.setPacing(mode.id);
-        if (mode.id === 'WORLD_PULSE') {
-            CoreActions.sendWorldPulse();
-            return;
+        document.getElementById('statusBand')?.addEventListener('click', () => {
+            if (activeOverlayKey) return;
+            const open = centerCol?.classList.toggle('drawer-open');
+            if (drawerArrow) drawerArrow.textContent = open ? '▼ Лог агентов' : '▲ Лог агентов';
+        });
+
+        let resizeTimer = null;
+        window.addEventListener('resize', () => {
+            syncOverlayBounds();
+            clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(() => {
+                if (typeof window.nativeSaveWindowBounds === 'function') {
+                    window.nativeSaveWindowBounds(JSON.stringify({ width: window.outerWidth, height: window.outerHeight }));
+                }
+            }, 500);
+        });
+    }
+
+    function bindChatInput() {
+        const userInput = document.getElementById('userInput');
+        const autoResizeInput = () => {
+            if (!userInput) return;
+            userInput.style.height = 'auto';
+            userInput.style.height = Math.min(userInput.scrollHeight, 120) + 'px';
+            syncOverlayBounds();
+        };
+        userInput?.addEventListener('input', autoResizeInput);
+
+        const sendTurn = () => {
+            const sendBtn = document.getElementById('sendBtn');
+            if (sendBtn?.disabled) return;
+            const mode = ChatStatusController.getSelectedMode();
+            CoreActions.setPacing(mode.id);
+            if (mode.id === 'WORLD_PULSE') {
+                CoreActions.sendWorldPulse();
+                return;
+            }
+            const text = userInput.value.trim();
+            if (CoreActions.sendPlayerTurn(text)) {
+                ChatHistory.append('player', text);
+                userInput.value = '';
+                autoResizeInput();
+            }
+        };
+
+        document.getElementById('sendBtn')?.addEventListener('click', sendTurn);
+        userInput?.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendTurn();
+            }
+        });
+    }
+
+    function handleServerPacket(packet) {
+        if (packet.event === 'STATUS') {
+            const isBusy = packet.status === 'BUSY';
+            ChatStatusController.setOrchestraBusy(isBusy);
+            const clock = document.getElementById('worldClock');
+            if (clock) clock.textContent = `Ход #${packet.worldVersion} • ${isBusy ? 'Оркестр работает...' : 'Ожидание игрока'}`;
+        } else if (packet.event === 'AGENT_STATE' && packet.payload) {
+            const list = typeof packet.payload === 'string' ? JSON.parse(packet.payload) : packet.payload;
+            ChatStatusController.updateRoster(list);
+            syncOverlayBounds();
+        } else if (packet.event === 'SNAPSHOT' && packet.payload) {
+            const list = typeof packet.payload === 'string' ? JSON.parse(packet.payload) : packet.payload;
+            ChatHistory.loadSnapshot(list);
+        } else if (packet.event === 'STATE_UPDATE' && packet.payload) {
+            const res = typeof packet.payload === 'string' ? JSON.parse(packet.payload) : packet.payload;
+            ChatHistory.append('narrator', res.narrator, res.tags || [], res.codeBlocks || []);
+        } else if (packet.event === 'ERROR' && packet.payload) {
+            ChatHistory.append('system-note', `⚠️ Сбой оркестра: ${packet.payload}`);
         }
-        const text = userInput.value.trim();
-        if (CoreActions.sendPlayerTurn(text)) {
-            ChatHistory.append('player', text);
-            userInput.value = '';
-            autoResizeInput();
-        }
-    };
+    }
 
-    document.getElementById('sendBtn')?.addEventListener('click', sendTurn);
-    userInput?.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' && !e.shiftKey) {
-            e.preventDefault();
-            sendTurn();
-        }
-    });
+    await Promise.all([
+        mountHtml('#leftPanel', '/pages/left/character-sheet/character.html'),
+        mountHtml('#chatMount', '/pages/central/chat/chat.html'),
+        mountHtml('#rightPanel', '/pages/right/dice-tray/dice-tray.html'),
+        mountHtml('#sideDockWrap', '/pages/shifter/search/dock.html')
+    ]);
+
+    bindNavigationAndPanels();
+    bindChatInput();
 
     const netDot = document.getElementById('netStatusDot');
     const pipelineState = document.getElementById('pipelineState');
-    function updateNetUi(state, text) {
+    const updateNetUi = (state, text) => {
         if (pipelineState) pipelineState.textContent = `${state} • ${text}`;
         if (netDot) netDot.className = 'net-dot ' + (state === 'CONNECTED' ? 'online' : 'offline');
-    }
+    };
     DataStore.on('net:status', ({ state, text }) => updateNetUi(state, text));
 
     await ThemeLoader.initSavedTheme();
     DiceTrayWidget.init();
     ChatHistory.init();
     ChatStatusController.init();
-    await CoreNetwork.connect({
-        onStatus: updateNetUi,
-        onPacket: (packet) => {
-            if (packet.event === 'STATUS') {
-                const isBusy = packet.status === 'BUSY';
-                ChatStatusController.setOrchestraBusy(isBusy);
-                const clock = document.getElementById('worldClock');
-                if (clock) clock.textContent = `Ход #${packet.worldVersion} • ${isBusy ? 'Оркестр работает...' : 'Ожидание игрока'}`;
-            } else if (packet.event === 'AGENT_STATE' && packet.payload) {
-                const list = typeof packet.payload === 'string' ? JSON.parse(packet.payload) : packet.payload;
-                ChatStatusController.updateRoster(list);
-            } else if (packet.event === 'SNAPSHOT' && packet.payload) {
-                const list = typeof packet.payload === 'string' ? JSON.parse(packet.payload) : packet.payload;
-                ChatHistory.loadSnapshot(list);
-            } else if (packet.event === 'STATE_UPDATE' && packet.payload) {
-                const res = typeof packet.payload === 'string' ? JSON.parse(packet.payload) : packet.payload;
-                ChatHistory.append('narrator', res.narrator, res.tags || [], res.codeBlocks || []);
-            } else if (packet.event === 'ERROR' && packet.payload) {
-                ChatHistory.append('system-note', `⚠️ Сбой оркестра: ${packet.payload}`);
-            }
-        }
-    });
-
+    await CoreNetwork.connect({ onStatus: updateNetUi, onPacket: handleServerPacket });
     ThemeLoader.applyFontScale(DataStore.state.netConfig.fontScalePercent);
 
     const openSettingsParam = new URLSearchParams(window.location.search).get('openSettings');
@@ -2038,7 +2058,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Кодекс Леонардо — GURPS AI Orchestrator</title>
+  <title>Leonardo C0dex — GURPS AI Orchestrator</title>
   <link id="themeStylesheet" rel="stylesheet" href="/_shared/themes/tl03-medieval/palette.css">
   <link rel="stylesheet" href="/_shared/styles/base.css">
   <link rel="stylesheet" href="/pages/left/character-sheet/character.css">
@@ -2058,7 +2078,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   <div class="brand">
     <div class="hanko-seal" id="hankoSeal" title="Выход">師</div>
     <div>
-      <div class="brand-title" id="appTitle">CODEX LE0NARDO</div>
+      <div class="brand-title" id="appTitle">LEONARDO C0DEX</div>
       <div class="brand-sub" id="worldClock">Ожидание синхронизации...</div>
     </div>
   </div>
@@ -2071,14 +2091,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     <button class="crown-btn" data-overlay="worldmap" title="Карта региона и мира">🌍</button>
   </nav>
 
-  <div class="top-controls">
-    <div class="pacing-group" title="Режиссёрский пульт темпа">
-      <button class="pacing-btn active" data-mode="FREE_ROAM">Кадр</button>
-      <button class="pacing-btn" data-mode="MONTAGE">Монтаж</button>
-      <button class="pacing-btn" data-mode="COMBAT_ROUND">Бой (1с)</button>
-    </div>
-    <button class="pill-btn" id="btnWorldPulse" title="Пульс мира">⚡ Искра</button>
-  </div>
+  <div class="brand-spacer"></div>
 </header>
 
 <div class="workspace-wrap" id="workspaceWrap">
@@ -2107,7 +2120,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
 <script src="/_shared/core/network/crypto.js"></script>
 <script src="/_shared/core/storage/file-bridge.js"></script>
-<script src="/_shared/core/storage/entity-id.js"></script>
+</script>
 <script src="/_shared/core/storage/data-store.js"></script>
 <script src="/_shared/core/systems/theme-loader.js"></script>
 <script src="/_shared/core/network/network.js"></script>
@@ -2118,7 +2131,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 <script src="/widgets/settings/host/host.js"></script>
 
 </script>
-<script src="/widgets/settings/agents/modals/modal-identity.js"></script>
 <script src="/widgets/settings/agents/modals/modal-prompt.js"></script>
 <script src="/widgets/settings/agents/modals/modal-api.js"></script>
 <script src="/widgets/settings/agents/modes/mode-hidden.js"></script>
@@ -2134,7 +2146,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 <script src="/app/desktop/desktop.js"></script>
 </body>
 </html>
-
 ```
 
 ---
@@ -2145,7 +2156,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Кодекс Леонардо — Mobile</title>
+  <title>Leonardo C0dex — Mobile</title>
   <link id="themeStylesheet" rel="stylesheet" href="/_shared/themes/tl03-medieval/palette.css">
   <link rel="stylesheet" href="/_shared/styles/base.css">
   <link rel="stylesheet" href="/pages/left/character-sheet/character.css">
@@ -2162,7 +2173,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   <div class="brand">
     <div class="hanko-seal" id="hankoSeal" title="Печать Наставника">師</div>
     <div>
-      <div class="brand-title" id="appTitle">CODEX LE0NARDO</div>
+      <div class="brand-title" id="appTitle">LEONARDO C0DEX</div>
       <div class="brand-sub" id="statusLine">● DISCONNECTED • Ожидание</div>
     </div>
   </div>
@@ -2599,9 +2610,9 @@ const ChatHistory = (() => {
             .join('\n')
             .replace(/\n*<hr class="msg-hr">\n*/g, '<hr class="msg-hr">')
             .replace(/\n*<blockquote>([\s\S]*?)<\/blockquote>\n*/g, '<blockquote>$1</blockquote>')
-            .replace(/`([^`]+)`/g, '<code>$1</code>')
-            .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-            .replace(/\*([^*]+)\*/g, '<em>$1</em>')
+            .replace(/`([^`\n]+)`/g, '<code>$1</code>')
+            .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
+            .replace(/\*([^*\n]+)\*/g, '<em>$1</em>')
             .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a class="chat-link" href="$2" target="_blank" rel="noopener noreferrer" title="$2">$1</a>')
             .replace(/(^|[\s(>])(https?:\/\/[^\s<)]+)/g, (_, pfx, url) => {
                 const shortHost = url.replace(/^https?:\/\/(www\.)?/, '').split(/[/?#]/)[0];
@@ -2619,7 +2630,7 @@ const ChatHistory = (() => {
             });
         }
 
-        html = html.replace(/<\/div>\n+([^\n<]{1,90})\n*/g, '</div><div class="code-footnote">$1</div>');
+        html = html.replace(/<\/pre><\/div>\n+([^\n<]{1,90})\n*/g, '</pre><div class="code-footnote">$1</div></div>');
         return html;
     }
 
@@ -2838,12 +2849,20 @@ const ChatStatusController = (() => {
             desc: 'Импульс мира: продвинуть время и события окружения без действия игрока (поле ввода блокируется)'
         }
     ];
-    const THEME_SPRITES = {
-        'dojo-joke': '🛹', 'tl01-stone': '🦣', 'tl02-bronze': '🐎', 'tl03-medieval': '🛒',
-        'tl04-windage': '⛵', 'tl05-industrial': '🚂', 'tl06-mechanic': '🚗',
-        'tl07-atomic': '✈️', 'tl08-digital': '📡', 'tl09-nanotech': '🛸',
-        'tl10-cyberpunk': '🏍️', 'tl11-exotic': '🌀', 'tl12-fantasy': '🐉'
-    };
+    function updateSprite(hasError = false) {
+        const sprite = document.getElementById('presenceAnimSprite');
+        if (!sprite) return;
+        const themeId = DataStore.state.activeThemeId || 'tl03-medieval';
+        const themeObj = (DataStore.state.themes || []).find(t => t.id === themeId);
+        const asset = hasError ? (themeObj?.errorSprite || '💀') : (themeObj?.sprite || '🛒');
+
+        sprite.classList.toggle('is-halted', hasError);
+        if (asset.startsWith('/') || asset.startsWith('http')) {
+            sprite.innerHTML = `<img src="${asset}" style="height:16px;width:auto;vertical-align:middle;" alt="">`;
+        } else {
+            sprite.textContent = asset;
+        }
+    }
 
     let modeIndex = 0;
     let roster = [];
@@ -2878,13 +2897,6 @@ const ChatStatusController = (() => {
         if (sendBtn) sendBtn.disabled = isOrchestraBusy;
     }
 
-    function updateSprite() {
-        const sprite = document.getElementById('presenceAnimSprite');
-        if (!sprite) return;
-        const themeId = DataStore.state.activeThemeId || 'tl03-medieval';
-        sprite.textContent = THEME_SPRITES[themeId] || '🛒';
-    }
-
     function renderRoster() {
         const box = document.getElementById('agentStatusBadges');
         const presenceBar = document.getElementById('narratorPresenceBar');
@@ -2904,7 +2916,8 @@ const ChatStatusController = (() => {
             if (ag.state === 'WORKING') {
                 if (!workStartedAt.has(ag.role)) workStartedAt.set(ag.role, now);
                 const sec = Math.floor((now - workStartedAt.get(ag.role)) / 1000);
-                if (sec >= 15) {
+                const slowThreshold = Math.max(1, Number(ag.slowAfterSec) || 90);
+                if (sec >= slowThreshold) {
                     cls = 'st-slow';
                     tip = `Не отвечает уже ${sec} секунд`;
                 } else {
@@ -2928,12 +2941,18 @@ const ChatStatusController = (() => {
         const narrator = roster.find(a => a.role === 'narrator');
         if (narrator) ChatHistory.setNarratorProfile(narrator);
 
+        const isAutonomous = Boolean(narrator?.autonomous);
+        const isErrState = (st) => st === 'ERROR' || st === 'DISCONNECTED';
+        const narratorBroken = !narrator || isErrState(narrator.state);
+        const subAgentBroken = !isAutonomous && roster.some(a => a.role !== 'narrator' && isErrState(a.state));
+        const anyCriticalError = narratorBroken || subAgentBroken;
+
         if (presenceBar && presenceLbl) {
-            updateSprite();
-            if (!narrator || narrator.state === 'DISCONNECTED' || narrator.state === 'ERROR') {
+            updateSprite(anyCriticalError);
+            if (anyCriticalError) {
                 presenceBar.style.display = 'flex';
                 presenceLbl.className = 'presence-status-label st-offline';
-                presenceLbl.textContent = 'Не подключен';
+                presenceLbl.textContent = narratorBroken ? 'Не подключен' : 'Сбой субагента';
             } else if (narrator.state === 'WAITING') {
                 presenceBar.style.display = 'flex';
                 presenceLbl.className = 'presence-status-label st-waiting';
@@ -2989,7 +3008,7 @@ const ChatStatusController = (() => {
 .msg {
     line-height: 1.58;
     font-family: var(--font-serif);
-    font-size: 15px;
+    font-size: 0.94rem;
     padding: 10px 14px;
     border-radius: var(--radius-panel);
     white-space: pre-wrap;
@@ -2998,7 +3017,7 @@ const ChatStatusController = (() => {
 
 .msg code {
     font-family: var(--font-mono);
-    font-size: 12.5px;
+    font-size: 0.78rem;
     background: var(--bg-panel-alt);
     padding: 1px 4px;
     border-radius: 3px;
@@ -3025,8 +3044,8 @@ const ChatStatusController = (() => {
     color: var(--ink-muted);
 }
 
-.msg h3 { font-size: 16.5px; }
-.msg h4 { font-size: 15px; }
+.msg h3 { font-size: 1.05rem; }
+.msg h4 { font-size: 0.94rem; }
 
 .msg p {
     margin: 0 0 8px 0;
@@ -3047,7 +3066,7 @@ const ChatStatusController = (() => {
     align-self: flex-end;
     max-width: 85%;
     font-family: var(--font-ui);
-    font-size: 14px;
+    font-size: 0.88rem;
 }
 
 .msg.system-note {
@@ -3229,6 +3248,7 @@ textarea.text-input {
 .code-block-wrap {
     position: relative;
     margin: 4px 0;
+    overflow: hidden;
 }
 .code-block-wrap pre {
     margin: 0;
@@ -3362,6 +3382,12 @@ textarea.text-input:disabled {
     filter: brightness(1.15);
 }
 
+.presence-anim-sprite.is-halted {
+    animation-play-state: paused !important;
+    left: 48% !important;
+    filter: drop-shadow(0 0 3px rgba(192, 57, 43, 0.7));
+}
+
 ```
 
 ---
@@ -3422,7 +3448,7 @@ textarea.text-input:disabled {
     <div class="acc-section" id="accStyle">
         <button class="acc-header" type="button">
             <span><span class="acc-arrow">▸</span> Графика</span>
-            <span class="acc-summary" id="accStyleSummary">Кодекс Леонардо (TL3)</span>
+            <span class="acc-summary" id="accStyleSummary">Leonardo C0dex (TL3)</span>
         </button>
         <div class="acc-body">
             <div class="style-controls-row">
@@ -3445,34 +3471,34 @@ textarea.text-input:disabled {
                 <button type="button" class="send-btn style-confirm-btn" id="btnConfirmStyle" disabled>✔ Подтвердить</button>
             </div>
 
-            <div class="graphics-grid-row">
-                <div class="gfx-box">
-                    <span class="gfx-lbl">Размер шрифта</span>
-                    <div class="font-spinner-square" title="Модификатор размера всех шрифтов (80% – 150%)">
-                        <button type="button" id="btnFontUp">▲</button>
+            <div class="graphics-ergo-row">
+                <div class="gfx-col-centered">
+                    <span class="gfx-lbl-center">Шрифт</span>
+                    <div class="font-carousel-horiz" title="Масштаб всех шрифтов интерфейса (80% – 150%)">
+                        <button type="button" id="btnFontDown">−</button>
                         <span id="lblFontScale">100%</span>
-                        <button type="button" id="btnFontDown">▼</button>
+                        <button type="button" id="btnFontUp">+</button>
                     </div>
                 </div>
 
-                <div class="gfx-box">
-                    <label class="gfx-lbl" for="inpChatDomLimit">Число сообщений в чате (мин. 10)</label>
+                <div class="gfx-col-centered">
+                    <label class="gfx-lbl-center" for="inpChatDomLimit"># сообщений</label>
                     <input type="text" inputmode="numeric" class="mini-input gfx-num-input" id="inpChatDomLimit" value="20" maxlength="4">
                 </div>
-            </div>
 
-            <div class="graphics-toggles-row">
-                <label class="toggle-row" title="Всегда разворачивать окно на максимальный размер экрана">
-                    <input type="checkbox" class="toggle-input" id="cfgFullscreenToggle" checked>
-                    <span class="toggle-pill"></span>
-                    <span>Полноэкранный режим</span>
-                </label>
+                <div class="gfx-toggles-col">
+                    <label class="toggle-row" title="Всегда разворачивать окно на максимальный размер экрана">
+                        <input type="checkbox" class="toggle-input" id="cfgFullscreenToggle" checked>
+                        <span class="toggle-pill"></span>
+                        <span>Полноэкранный режим</span>
+                    </label>
 
-                <label class="toggle-row" title="Переключиться на интерфейс для мобильных устройств">
-                    <input type="checkbox" class="toggle-input" id="cfgMobileModeToggle">
-                    <span class="toggle-pill"></span>
-                    <span>Мобильная версия интерфейса</span>
-                </label>
+                    <label class="toggle-row" title="Переключиться на интерфейс для мобильных устройств">
+                        <input type="checkbox" class="toggle-input" id="cfgMobileModeToggle">
+                        <span class="toggle-pill"></span>
+                        <span>Мобильная версия интерфейса</span>
+                    </label>
+                </div>
             </div>
         </div>
     </div>
@@ -4131,7 +4157,7 @@ textarea.text-input:disabled {
     left: 50%;
     transform: translateX(-50%);
     width: max-content;
-    max-width: 240px;
+    max-width: 220px;
     white-space: normal;
     line-height: 1.3;
     padding: 5px 8px;
@@ -4147,24 +4173,142 @@ textarea.text-input:disabled {
     pointer-events: none;
 }
 
-/* ================= ГРАФИКА: КАРУСЕЛЬ ШРИФТА И ЛИМИТ ЧАТОВ ================= */
-.graphics-grid-row { display: flex; gap: 18px; align-items: center; }
-.gfx-box { display: flex; flex-direction: column; gap: 4px; }
-.gfx-lbl { font-size: 11px; font-weight: 600; color: var(--ink-muted); }
-.font-spinner-square {
-    width: 54px; height: 54px; background: var(--bg-panel); border: var(--border-heavy);
-    border-radius: var(--radius-panel); display: flex; flex-direction: column;
-    align-items: center; justify-content: space-between; overflow: hidden; user-select: none;
+.net-telemetry-bar > [data-tip]:first-child:hover::after {
+    left: 0;
+    transform: none;
 }
-.font-spinner-square button {
-    width: 100%; height: 16px; border: none; background: var(--bg-panel-alt);
-    color: var(--ink-main); font-size: 9px; line-height: 1; cursor: pointer;
-}
-.font-spinner-square button:hover { background: var(--col-leo); color: #fff; }
-.font-spinner-square span { font-family: var(--font-mono); font-size: 11.5px; font-weight: 700; }
-.gfx-num-input { width: 110px; font-family: var(--font-mono); text-align: center; font-weight: 700; }
-.graphics-toggles-row { display: flex; gap: 20px; flex-wrap: wrap; }
 
+.net-telemetry-bar > [data-tip]:last-child:hover::after {
+    left: auto;
+    right: 0;
+    transform: none;
+}
+
+/* ================= ГРАФИКА: ГОРИЗОНТАЛЬНАЯ КАРУСЕЛЬ И ЭРГОНОМИКА ================= */
+.graphics-ergo-row {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+.gfx-col-centered {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+}
+.gfx-lbl-center {
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--ink-muted);
+    text-align: center;
+}
+.font-carousel-horiz {
+    height: 30px;
+    background: var(--bg-panel);
+    border: var(--border-heavy);
+    border-radius: var(--radius-panel);
+    display: inline-flex;
+    align-items: center;
+    overflow: hidden;
+    user-select: none;
+}
+.font-carousel-horiz button {
+    width: 28px;
+    height: 100%;
+    border: none;
+    background: var(--bg-panel-alt);
+    color: var(--ink-main);
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+.font-carousel-horiz button:hover {
+    background: var(--col-leo);
+    color: #fff;
+}
+.font-carousel-horiz span {
+    min-width: 48px;
+    text-align: center;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+.gfx-num-input {
+    width: 86px;
+    height: 30px;
+    font-family: var(--font-mono);
+    text-align: center;
+    font-weight: 700;
+}
+.gfx-toggles-col {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+/* ================= ГРАФИКА: ГОРИЗОНТАЛЬНАЯ КАРУСЕЛЬ И ЭРГОНОМИКА ================= */
+.graphics-ergo-row {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+.gfx-col-centered {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+}
+.gfx-lbl-center {
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--ink-muted);
+    text-align: center;
+}
+.font-carousel-horiz {
+    height: 30px;
+    background: var(--bg-panel);
+    border: var(--border-heavy);
+    border-radius: var(--radius-panel);
+    display: inline-flex;
+    align-items: center;
+    overflow: hidden;
+    user-select: none;
+}
+.font-carousel-horiz button {
+    width: 28px;
+    height: 100%;
+    border: none;
+    background: var(--bg-panel-alt);
+    color: var(--ink-main);
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+.font-carousel-horiz button:hover {
+    background: var(--col-leo);
+    color: #fff;
+}
+.font-carousel-horiz span {
+    min-width: 48px;
+    text-align: center;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+.gfx-num-input {
+    width: 86px;
+    height: 30px;
+    font-family: var(--font-mono);
+    text-align: center;
+    font-weight: 700;
+}
+.gfx-toggles-col {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
 ```
 
 ---
@@ -4708,11 +4852,54 @@ const AgentsRow = (() => {
             applyAvatar(slotEl, roleMeta, slot, chData);
             renderMode(paneEl, roleMeta, chData, onDirty);
 
+            const timeoutInp = paneEl.querySelector('.inp-timeout-sec');
+            if (timeoutInp) {
+                timeoutInp.value = String(Math.max(1, Number(chData.timeoutSec) || 90));
+                timeoutInp.addEventListener('input', () => {
+                    timeoutInp.value = timeoutInp.value.replace(/\D+/g, '');
+                    chData.timeoutSec = Math.max(1, Number(timeoutInp.value) || 1);
+                    onDirty();
+                });
+                timeoutInp.addEventListener('change', () => {
+                    const valid = Math.max(1, Number(timeoutInp.value) || 90);
+                    timeoutInp.value = String(valid);
+                    chData.timeoutSec = valid;
+                    onDirty();
+                });
+            }
+
+            const resetBox = paneEl.querySelector('.reset-chat-inline');
+            const resetInp = paneEl.querySelector('.inp-reset-count');
+            const cdBox = paneEl.querySelector('.cooldown-inline');
             const cdRange = paneEl.querySelector('.inp-cooldown');
             const cdLbl = paneEl.querySelector('.lbl-cooldown');
-            cdRange.value = Number(chData.cooldownSec ?? 5);
-            cdLbl.textContent = cdRange.value + 'с';
-            cdRange.addEventListener('input', () => { chData.cooldownSec = Number(cdRange.value); cdLbl.textContent = cdRange.value + 'с'; onDirty(); });
+
+            if (isNarrator) {
+                if (cdBox) cdBox.style.display = 'none';
+                if (resetBox) resetBox.style.display = 'flex';
+                const syncReset = () => {
+                    const clean = String(resetInp.value || '').replace(/\D+/g, '');
+                    const num = clean === '' ? 0 : Number(clean);
+                    resetInp.value = String(num);
+                    chData.maxMessagesBeforeReset = num;
+                    resetInp.classList.toggle('is-zero', num === 0);
+                };
+                resetInp.value = String(Number(chData.maxMessagesBeforeReset ?? 0));
+                syncReset();
+                resetInp.addEventListener('input', () => { syncReset(); onDirty(); });
+            } else {
+                if (resetBox) resetBox.style.display = 'none';
+                if (cdBox) cdBox.style.display = 'flex';
+                const syncCd = () => {
+                    const val = Number(cdRange.value);
+                    chData.cooldownSec = val;
+                    const jitter = Math.ceil(val * 0.1);
+                    cdLbl.textContent = `${val}с (±${jitter})`;
+                };
+                cdRange.value = Number(chData.cooldownSec ?? 5);
+                syncCd();
+                cdRange.addEventListener('input', () => { syncCd(); onDirty(); });
+            }
 
             const hasAnyPrompt = () => Boolean((chData.systemPrompt || '').trim() || (chData.turnPrompt || '').trim() || (chData.pulsePrompt || '').trim());
             const promptBtn = paneEl.querySelector('.btn-edit-prompt');
@@ -4779,14 +4966,19 @@ const AgentsStore = (() => {
             apiEndpoint: 'https://openrouter.ai', apiModel: '', apiKey: '', temperature: 0.7, maxTokens: 2048, customHeaders: '',
             localEndpoint: 'http://127.0.0.1:11434', localModel: '',
             turnPrompt: '', pulsePrompt: '',
-            cooldownSec: 5, maxMessagesBeforeReset: 0, systemPrompt: '', injectPromptOnFirstMsg: true
+            timeoutSec: 90, cooldownSec: 5, maxMessagesBeforeReset: 0, systemPrompt: '', injectPromptOnFirstMsg: true
         };
     }
 
     function createDefaultState() {
         const res = {};
         ROLES.forEach(r => {
-            res[r.id] = { allowParallel: r.id !== 'narrator', primary: defaultChannel(true), fallback: defaultChannel(false) };
+            res[r.id] = {
+                autonomous: false,
+                allowParallel: r.id !== 'narrator',
+                primary: defaultChannel(true),
+                fallback: defaultChannel(false)
+            };
         });
         return res;
     }
@@ -4801,6 +4993,7 @@ const AgentsStore = (() => {
                 const loaded = await r.json();
                 ROLES.forEach(role => {
                     if (!loaded[role.id]) return;
+                    if (typeof loaded[role.id].autonomous === 'boolean') data[role.id].autonomous = loaded[role.id].autonomous;
                     if (typeof loaded[role.id].allowParallel === 'boolean') data[role.id].allowParallel = loaded[role.id].allowParallel;
                     if (loaded[role.id].primary) Object.assign(data[role.id].primary, loaded[role.id].primary);
                     if (loaded[role.id].fallback) Object.assign(data[role.id].fallback, loaded[role.id].fallback);
@@ -4966,6 +5159,14 @@ const AgentsStore = (() => {
     text-transform: uppercase;
 }
 
+/* ПРИГЛУШЕНИЕ СУБАГЕНТОВ В АВТОНОМНОМ РЕЖИМЕ РАССКАЗЧИКА */
+.agent-role-row.autonomous-locked {
+    opacity: 0.42;
+    pointer-events: none;
+    filter: grayscale(0.5);
+    transition: opacity 0.2s, filter 0.2s;
+}
+
 ```
 
 ---
@@ -4992,7 +5193,6 @@ const AgentsStore = (() => {
         </div>
 
         <div class="agent-row-grid">
-            <!-- Левый край: Аватар Основного агента -->
             <div class="agent-avatar-slot left-slot" data-channel="primary" title="Нажмите, чтобы изменить имя, аватар и цвет">
                 <div class="agent-avatar-frame">
                     <img class="agent-avatar-img" src="" alt="" style="display:none;">
@@ -5003,7 +5203,6 @@ const AgentsStore = (() => {
                 <div class="agent-slot-tag">Основной</div>
             </div>
 
-            <!-- Левая половина: Основной канал -->
             <div class="agent-channel-pane primary-pane" data-channel="primary">
                 <div class="channel-top-bar">
                     <span class="channel-title">Основной канал</span>
@@ -5018,16 +5217,28 @@ const AgentsStore = (() => {
                 <div class="mode-container"></div>
 
                 <div class="channel-footer-row">
-                    <div class="cooldown-inline" title="Задержка после получения ответа">
-                        <span>⏱</span>
-                        <input type="range" class="inp-cooldown" min="0" max="60" value="5">
-                        <span class="lbl-cooldown">5с</span>
+                    <div class="footer-left-slot">
+                        <div class="timeout-inline">
+                            <span>Ожидание:</span>
+                            <input type="text" inputmode="numeric" class="mini-input inp-timeout-sec" value="90" maxlength="3" title="Допустимое время ожидания ответа от агента">
+                            <span>сек.</span>
+                        </div>
+                        <span class="footer-sep">|</span>
+                        <div class="reset-chat-inline" title="Создавать новый чистый чат каждые N сообщений (0 = не сбрасывать)">
+                            <span>Новый чат каждые:</span>
+                            <input type="text" inputmode="numeric" class="mini-input inp-reset-count" value="0" maxlength="3">
+                            <span>сек.</span>
+                        </div>
+                        <div class="cooldown-inline" title="Задержка после получения ответа">
+                            <span>⏱</span>
+                            <input type="range" class="inp-cooldown" min="0" max="60" value="5">
+                            <span class="lbl-cooldown">5с (±1)</span>
+                        </div>
                     </div>
                     <button type="button" class="pill-btn btn-edit-prompt">📜 Промпты</button>
                 </div>
             </div>
 
-            <!-- Правая половина: Дублёр -->
             <div class="agent-channel-pane fallback-pane" data-channel="fallback">
                 <div class="channel-top-bar">
                     <label class="toggle-row" style="padding:0;">
@@ -5046,16 +5257,28 @@ const AgentsStore = (() => {
                 <div class="mode-container"></div>
 
                 <div class="channel-footer-row">
-                    <div class="cooldown-inline" title="Задержка после получения ответа">
-                        <span>⏱</span>
-                        <input type="range" class="inp-cooldown" min="0" max="60" value="5">
-                        <span class="lbl-cooldown">5с</span>
+                    <div class="footer-left-slot">
+                        <div class="timeout-inline">
+                            <span>Ожидание:</span>
+                            <input type="text" inputmode="numeric" class="mini-input inp-timeout-sec" value="90" maxlength="3" title="Допустимое время ожидания ответа от агента">
+                            <span>сек.</span>
+                        </div>
+                        <span class="footer-sep">|</span>
+                        <div class="reset-chat-inline" title="Создавать новый чистый чат каждые N сообщений (0 = не сбрасывать)">
+                            <span>Новый чат каждые:</span>
+                            <input type="text" inputmode="numeric" class="mini-input inp-reset-count" value="0" maxlength="3">
+                            <span>сек.</span>
+                        </div>
+                        <div class="cooldown-inline" title="Задержка после получения ответа">
+                            <span>⏱</span>
+                            <input type="range" class="inp-cooldown" min="0" max="60" value="5">
+                            <span class="lbl-cooldown">5с (±1)</span>
+                        </div>
                     </div>
                     <button type="button" class="pill-btn btn-edit-prompt">📜 Промпты</button>
                 </div>
             </div>
 
-            <!-- Правый край: Аватар Дублёра -->
             <div class="agent-avatar-slot right-slot" data-channel="fallback" title="Нажмите, чтобы изменить имя, аватар и цвет">
                 <div class="agent-avatar-frame">
                     <img class="agent-avatar-img" src="" alt="" style="display:none;">
@@ -5068,6 +5291,7 @@ const AgentsStore = (() => {
         </div>
     </div>
 </template>
+
 ```
 
 ---
@@ -5096,10 +5320,23 @@ const SettingsAgentsWidget = (() => {
         );
         if (needsBrowsers) await AgentsStore.fetchBrowsers();
 
+        const syncAutonomousLock = () => {
+            const isAuto = Boolean(agentsData.narrator?.autonomous);
+            stack.querySelectorAll('.agent-role-row').forEach(row => {
+                if (row.dataset.role !== 'narrator') {
+                    row.classList.toggle('autonomous-locked', isAuto);
+                }
+            });
+        };
+
         stack.innerHTML = '';
         AgentsStore.ROLES.forEach(roleMeta => {
-            stack.appendChild(AgentsRow.build(tpl, roleMeta, agentsData[roleMeta.id], markDirty));
+            stack.appendChild(AgentsRow.build(tpl, roleMeta, agentsData[roleMeta.id], () => {
+                markDirty();
+                if (roleMeta.id === 'narrator') syncAutonomousLock();
+            }));
         });
+        syncAutonomousLock();
 
         saveBtn?.addEventListener('click', async () => {
             saveBtn.disabled = true;
@@ -5294,7 +5531,7 @@ function openAgentIdentityModal(roleMeta, slot, chData, onApply) {
 ## File: `data/client/widgets/settings/agents/modals/modal-prompt.js`
 ```js
 /**
- * Модальное окно редактирования промптов агента (для Рассказчика: Приветственный, Сопроводительный и Импульс).
+ * Модальное окно редактирования промптов агента.
  */
 function openAgentPromptModal(roleMeta, slot, chData, onApply) {
     document.getElementById('agentPromptModal')?.remove();
@@ -5324,13 +5561,17 @@ function openAgentPromptModal(roleMeta, slot, chData, onApply) {
         `
         : `
             <div class="field-group">
-                <label>Системный промпт роли (${roleMeta.title})</label>
-                <textarea class="mini-input agent-prompt-textarea" id="inpPromptWelcome" placeholder="Системная инструкция роли...">${esc(chData.systemPrompt)}</textarea>
+                <label>Приветственный промпт (при старте нового чата)</label>
+                <textarea class="mini-input agent-prompt-textarea" id="inpPromptWelcome" style="min-height:110px;" placeholder="Системная установка роли при старте нового чата...">${esc(chData.systemPrompt)}</textarea>
+            </div>
+            <div class="field-group">
+                <label>Сопроводительный промпт (к каждому обычному ходу)</label>
+                <textarea class="mini-input agent-prompt-textarea" id="inpPromptTurn" style="min-height:100px;" placeholder="Инструкция анализа на каждый ход агента...">${esc(chData.turnPrompt)}</textarea>
             </div>
             <label class="toggle-row" style="padding:0;font-size:11px;">
                 <input type="checkbox" class="toggle-input" id="chkInjectFirst" ${chData.injectPromptOnFirstMsg !== false ? 'checked' : ''}>
                 <span class="toggle-pill"></span>
-                <span>Вклеивать в 1-е сообщение при старте нового чата</span>
+                <span>Вклеивать приветственный промпт в 1-е сообщение</span>
             </label>
         `;
 
@@ -5478,11 +5719,6 @@ function renderAgentBrowserTab(container, chData, browserCache, onDirty, onRefre
             <select class="mini-input sel-tab" title="Открытые вкладки с поддержкой драйверов ИИ" disabled></select>
             <span class="proto-status-badge" title="Статус обнаружения драйвера и вкладки">❌</span>
         </div>
-        <div class="reset-chat-inline" title="Создавать новый чистый чат каждые N сообщений (0 = не сбрасывать)">
-            <span>Новый чат каждые:</span>
-            <input type="number" class="mini-input inp-reset-count" min="0" max="100" value="${Number(chData.maxMessagesBeforeReset ?? 0)}">
-            <span>сообщ.</span>
-        </div>
     `;
 
     const selBrowser = container.querySelector('.sel-browser');
@@ -5587,10 +5823,6 @@ function renderAgentBrowserTab(container, chData, browserCache, onDirty, onRefre
     container.querySelector('.btn-launch-browser').addEventListener('click', () => {
         if (onLaunch) onLaunch(chData.browserId || '', chData);
     });
-    container.querySelector('.inp-reset-count').addEventListener('input', (e) => {
-        chData.maxMessagesBeforeReset = Math.max(0, Number(e.target.value) || 0);
-        onDirty();
-    });
 }
 
 ```
@@ -5600,7 +5832,6 @@ function renderAgentBrowserTab(container, chData, browserCache, onDirty, onRefre
 ```js
 /**
  * Режим 1: Скрытая вкладка (встроенный WebView2).
- * Выбор ИИ-сервиса, кнопка окна входа и индикатор статуса (❌ / 🟠 / ✅).
  */
 function renderAgentHiddenTab(container, chData, onDirty, onOpenAuth) {
     const SERVICES = [
@@ -5612,7 +5843,7 @@ function renderAgentHiddenTab(container, chData, onDirty, onOpenAuth) {
     ];
 
     const selectedSvc = chData.hiddenService || 'gemini';
-    const status = chData.hiddenStatus || 'NONE'; // NONE | DOM_ONLY | READY
+    const status = chData.hiddenStatus || 'NONE';
     const badgeIcon = status === 'READY' ? '✅' : (status === 'DOM_ONLY' ? '🟠' : '❌');
     const badgeTip = status === 'READY'
         ? 'DOM-элементы найдены и аккаунт авторизован'
@@ -5626,11 +5857,6 @@ function renderAgentHiddenTab(container, chData, onDirty, onOpenAuth) {
             <button type="button" class="pill-btn btn-hidden-auth" title="Открыть окно авторизации сервиса">🔑 Вход</button>
             <span class="proto-status-badge" title="${badgeTip}">${badgeIcon}</span>
         </div>
-        <div class="reset-chat-inline" title="Создавать новый чистый чат каждые N сообщений (0 = не сбрасывать)">
-            <span>Новый чат каждые:</span>
-            <input type="number" class="mini-input inp-reset-count" min="0" max="100" value="${Number(chData.maxMessagesBeforeReset ?? 0)}">
-            <span>сообщ.</span>
-        </div>
     `;
 
     container.querySelector('.sel-hidden-service').addEventListener('change', (e) => {
@@ -5643,11 +5869,6 @@ function renderAgentHiddenTab(container, chData, onDirty, onOpenAuth) {
     container.querySelector('.btn-hidden-auth').addEventListener('click', () => {
         const svc = SERVICES.find(s => s.id === (chData.hiddenService || 'gemini')) || SERVICES[0];
         if (onOpenAuth) onOpenAuth(svc, chData);
-    });
-
-    container.querySelector('.inp-reset-count').addEventListener('input', (e) => {
-        chData.maxMessagesBeforeReset = Math.max(0, Number(e.target.value) || 0);
-        onDirty();
     });
 }
 
@@ -5667,19 +5888,10 @@ function renderAgentLocal(container, chData, onDirty) {
             <input type="text" class="mini-input inp-local-ep" value="${esc(chData.localEndpoint || 'http://127.0.0.1:11434')}" placeholder="http://127.0.0.1:11434">
             <input type="text" class="mini-input inp-local-model" value="${esc(chData.localModel)}" placeholder="Локальная модель (qwen2.5:14b)">
         </div>
-        <div class="reset-chat-inline" title="Сбрасывать контекст каждые N сообщений (0 = не сбрасывать)">
-            <span>Новый чат каждые:</span>
-            <input type="number" class="mini-input inp-reset-count" min="0" max="100" value="${Number(chData.maxMessagesBeforeReset ?? 0)}">
-            <span>сообщ.</span>
-        </div>
     `;
 
     container.querySelector('.inp-local-ep').addEventListener('input', (e) => { chData.localEndpoint = e.target.value.trim(); onDirty(); });
     container.querySelector('.inp-local-model').addEventListener('input', (e) => { chData.localModel = e.target.value.trim(); onDirty(); });
-    container.querySelector('.inp-reset-count').addEventListener('input', (e) => {
-        chData.maxMessagesBeforeReset = Math.max(0, Number(e.target.value) || 0);
-        onDirty();
-    });
 }
 
 ```
@@ -5762,6 +5974,23 @@ function renderAgentLocal(container, chData, onDirty) {
     user-select: none;
 }
 
+.timeout-inline {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 10.5px;
+    color: var(--ink-muted);
+    white-space: nowrap;
+}
+
+.timeout-inline .inp-timeout-sec {
+    width: 42px;
+    padding: 2px 4px;
+    text-align: center;
+    font-family: var(--font-mono);
+    font-weight: 700;
+}
+
 .reset-chat-inline {
     display: flex;
     align-items: center;
@@ -5800,6 +6029,27 @@ function renderAgentLocal(container, chData, onDirty) {
     border-color: var(--col-leo);
     font-weight: bold;
 }
+.footer-left-slot {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.footer-sep {
+    color: var(--border-ink);
+    opacity: 0.45;
+    font-weight: bold;
+    user-select: none;
+}
+
+.inp-reset-count.is-zero {
+    background: var(--bg-drawer);
+    color: var(--ink-muted);
+    border-style: dashed;
+}
 
 ```
 
@@ -5807,7 +6057,7 @@ function renderAgentLocal(container, chData, onDirty) {
 ## File: `data/client/widgets/settings/graphics/graphics.js`
 ```js
 /**
- * Виджет аккордеона и секции «Графика» (темы, масштаб шрифтов, лимит чатов и полноэкранный режим).
+ * Виджет секции «Графика» (фиксация всех параметров только по кнопке «Подтвердить»).
  */
 const SettingsStyleWidget = (() => {
     const ACC_STORAGE_KEY = 'codex_settings_acc';
@@ -5836,23 +6086,6 @@ const SettingsStyleWidget = (() => {
         try { sessionStorage.setItem(ACC_STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
     }
 
-    async function persistGraphics(patch) {
-        const next = { ...DataStore.state.netConfig, ...patch };
-        DataStore.setNetConfig(next);
-        try {
-            await fetch('/api/save-graphics', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    defaultTheme: DataStore.state.activeThemeId,
-                    maxChatDomMessages: next.maxChatDomMessages,
-                    fontScalePercent: next.fontScalePercent,
-                    enableFullscreen: next.enableFullscreen
-                })
-            });
-        } catch (_) {}
-    }
-
     async function mount(rootEl = document) {
         restoreAccordionState(rootEl);
 
@@ -5867,52 +6100,6 @@ const SettingsStyleWidget = (() => {
             });
         });
 
-        const mobileToggle = rootEl.querySelector('#cfgMobileModeToggle');
-        if (mobileToggle) {
-            mobileToggle.checked = window.location.pathname.includes('/mobile/');
-            mobileToggle.addEventListener('change', () => ThemeLoader.switchViewportMode(mobileToggle.checked));
-        }
-
-        // Полноэкранный режим
-        const fsToggle = rootEl.querySelector('#cfgFullscreenToggle');
-        if (fsToggle) {
-            fsToggle.checked = DataStore.state.netConfig?.enableFullscreen !== false;
-            fsToggle.addEventListener('change', async () => {
-                const enabled = fsToggle.checked;
-                if (typeof window.nativeSetFullscreen === 'function') window.nativeSetFullscreen(String(enabled));
-                await persistGraphics({ enableFullscreen: enabled });
-            });
-        }
-
-        // Квадратная вертикальная карусель масштаба шрифтов (80% .. 150%)
-        const lblFont = rootEl.querySelector('#lblFontScale');
-        let curScale = Number(DataStore.state.netConfig?.fontScalePercent) || 100;
-        if (lblFont) lblFont.textContent = `${curScale}%`;
-
-        const updateScale = async (delta) => {
-            curScale = Math.max(80, Math.min(150, curScale + delta));
-            if (lblFont) lblFont.textContent = `${curScale}%`;
-            ThemeLoader.applyFontScale(curScale);
-            await persistGraphics({ fontScalePercent: curScale });
-        };
-        rootEl.querySelector('#btnFontUp')?.addEventListener('click', () => updateScale(5));
-        rootEl.querySelector('#btnFontDown')?.addEventListener('click', () => updateScale(-5));
-
-        // Число сообщений в чате (только цифры, минимум 10)
-        const inpLimit = rootEl.querySelector('#inpChatDomLimit');
-        if (inpLimit) {
-            inpLimit.value = String(Math.max(10, Number(DataStore.state.netConfig?.maxChatDomMessages) || 20));
-            inpLimit.addEventListener('input', () => {
-                inpLimit.value = inpLimit.value.replace(/\D+/g, '');
-            });
-            inpLimit.addEventListener('change', async () => {
-                const val = Math.max(10, Number(inpLimit.value) || 20);
-                inpLimit.value = String(val);
-                await persistGraphics({ maxChatDomMessages: val });
-            });
-        }
-
-        // Темы оформления
         const themes = DataStore.state.themes.length > 0 ? DataStore.state.themes : await ThemeLoader.fetchThemes();
         const catSelect = rootEl.querySelector('#cfgStyleCategory');
         const dropdown = rootEl.querySelector('#customStyleDropdown');
@@ -5923,8 +6110,54 @@ const SettingsStyleWidget = (() => {
         const styleSummary = rootEl.querySelector('#accStyleSummary');
         const confirmBtn = rootEl.querySelector('#btnConfirmStyle');
 
+        const lblFont = rootEl.querySelector('#lblFontScale');
+        const inpLimit = rootEl.querySelector('#inpChatDomLimit');
+        const fsToggle = rootEl.querySelector('#cfgFullscreenToggle');
+        const mobileToggle = rootEl.querySelector('#cfgMobileModeToggle');
+
         let committedTheme = themes.find(t => t.id === DataStore.state.activeThemeId) || themes[0];
         let previewTheme = committedTheme;
+        let committedScale = Number(DataStore.state.netConfig?.fontScalePercent) || 100;
+        let draftScale = committedScale;
+        let committedLimit = Math.max(10, Number(DataStore.state.netConfig?.maxChatDomMessages) || 20);
+        let committedFs = DataStore.state.netConfig?.enableFullscreen !== false;
+        const isMobileNow = window.location.pathname.includes('/mobile/');
+
+        if (lblFont) lblFont.textContent = `${draftScale}%`;
+        if (inpLimit) inpLimit.value = String(committedLimit);
+        if (fsToggle) fsToggle.checked = committedFs;
+        if (mobileToggle) mobileToggle.checked = isMobileNow;
+
+        function checkDirty() {
+            if (!confirmBtn) return;
+            const curLimit = Math.max(10, Number(inpLimit?.value) || 20);
+            const dirty = (previewTheme?.id !== committedTheme?.id)
+                || (draftScale !== committedScale)
+                || (curLimit !== committedLimit)
+                || (Boolean(fsToggle?.checked) !== committedFs)
+                || (Boolean(mobileToggle?.checked) !== isMobileNow);
+            confirmBtn.disabled = !dirty;
+        }
+
+        rootEl.querySelector('#btnFontDown')?.addEventListener('click', () => {
+            draftScale = Math.max(80, draftScale - 5);
+            if (lblFont) lblFont.textContent = `${draftScale}%`;
+            ThemeLoader.applyFontScale(draftScale);
+            checkDirty();
+        });
+        rootEl.querySelector('#btnFontUp')?.addEventListener('click', () => {
+            draftScale = Math.min(150, draftScale + 5);
+            if (lblFont) lblFont.textContent = `${draftScale}%`;
+            ThemeLoader.applyFontScale(draftScale);
+            checkDirty();
+        });
+
+        inpLimit?.addEventListener('input', () => {
+            inpLimit.value = inpLimit.value.replace(/\D+/g, '');
+            checkDirty();
+        });
+        fsToggle?.addEventListener('change', checkDirty);
+        mobileToggle?.addEventListener('change', checkDirty);
 
         function updateTrigger(theme) {
             if (!theme) {
@@ -5960,21 +6193,58 @@ const SettingsStyleWidget = (() => {
                     previewTheme = theme;
                     ThemeLoader.applyThemeToDom(theme.id);
                     updateTrigger(theme);
-                    if (confirmBtn) confirmBtn.disabled = (previewTheme.id === committedTheme.id);
                     dropdown?.classList.remove('open');
                     renderItems();
+                    checkDirty();
                 });
                 menu.appendChild(item);
             });
         }
 
         confirmBtn?.addEventListener('click', async () => {
-            if (!previewTheme) return;
-            committedTheme = previewTheme;
-            ThemeLoader.commitTheme(committedTheme.id);
-            if (styleSummary) styleSummary.textContent = committedTheme.name;
             confirmBtn.disabled = true;
-            await persistGraphics({ defaultTheme: committedTheme.id });
+            const finalLimit = Math.max(10, Number(inpLimit?.value) || 20);
+            if (inpLimit) inpLimit.value = String(finalLimit);
+            const finalFs = Boolean(fsToggle?.checked);
+
+            if (previewTheme) {
+                committedTheme = previewTheme;
+                ThemeLoader.commitTheme(committedTheme.id);
+                if (styleSummary) styleSummary.textContent = committedTheme.name;
+            }
+            committedScale = draftScale;
+            ThemeLoader.applyFontScale(committedScale);
+
+            if (finalFs !== committedFs) {
+                committedFs = finalFs;
+                if (typeof window.nativeSetFullscreen === 'function') window.nativeSetFullscreen(String(committedFs));
+            }
+            committedLimit = finalLimit;
+
+            const nextCfg = {
+                ...DataStore.state.netConfig,
+                maxChatDomMessages: committedLimit,
+                fontScalePercent: committedScale,
+                enableFullscreen: committedFs
+            };
+            DataStore.setNetConfig(nextCfg);
+
+            try {
+                await fetch('/api/save-graphics', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        defaultTheme: committedTheme?.id || DataStore.state.activeThemeId,
+                        maxChatDomMessages: committedLimit,
+                        fontScalePercent: committedScale,
+                        enableFullscreen: committedFs
+                    })
+                });
+            } catch (_) {}
+
+            if (mobileToggle && mobileToggle.checked !== isMobileNow) {
+                ThemeLoader.switchViewportMode(mobileToggle.checked);
+            }
         });
 
         if (styleSummary && committedTheme) styleSummary.textContent = committedTheme.name;
@@ -5989,6 +6259,9 @@ const SettingsStyleWidget = (() => {
             document.removeEventListener('click', onDocClick);
             if (previewTheme && committedTheme && previewTheme.id !== committedTheme.id) {
                 ThemeLoader.applyThemeToDom(committedTheme.id);
+            }
+            if (draftScale !== committedScale) {
+                ThemeLoader.applyFontScale(committedScale);
             }
         };
     }
